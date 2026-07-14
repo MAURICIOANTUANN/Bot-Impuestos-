@@ -1,0 +1,29 @@
+name: Facturas de proveedores
+schemaSuffix: facturas_proveedores
+definition: |
+  kind: AdaptiveDialog
+  beginDialog:
+    kind: OnRecognizedIntent
+    id: main
+    intent:
+      triggerQueries:
+        - "¿Qué datos debe tener una factura de proveedor?"
+        - "me llegó una factura con error, ¿qué hago?"
+        - "¿cómo rechazo una factura?"
+        - "requisitos de una factura"
+        - "¿a qué razón social se factura?"
+        - "datos de facturación de la empresa"
+    actions:
+      - kind: SendActivity
+        id: sendActivity_fact
+        activity: |
+          **Facturación de proveedores**
+
+          [COMPLETAR EN LEVANTAMIENTO: razón social, RUT/NIF/RFC, dirección
+          fiscal, requisitos mínimos de la factura, plazo para reclamar o
+          rechazar, y procedimiento interno de recepción.]
+
+          📎 Fuente: [política interna de compras / manual tributario]
+
+          Casos con montos en disputa o notas de crédito: deriva al equipo
+          tributario por [canal oficial].

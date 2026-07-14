@@ -1,0 +1,6 @@
+# Credenciales y estado local de csctl — NUNCA subir al repo
+.csctl/
+
+__pycache__/
+*.pyc
+.venv/

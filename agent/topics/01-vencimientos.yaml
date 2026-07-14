@@ -1,0 +1,29 @@
+name: Vencimientos y calendario tributario
+schemaSuffix: vencimientos
+definition: |
+  kind: AdaptiveDialog
+  beginDialog:
+    kind: OnRecognizedIntent
+    id: main
+    intent:
+      triggerQueries:
+        - "¿Cuándo vence la declaración de impuestos?"
+        - "¿Cuál es la fecha límite para declarar el IVA?"
+        - "¿Cuándo hay que pagar los impuestos de este mes?"
+        - "calendario tributario"
+        - "fechas de vencimiento impuestos"
+        - "¿hasta cuándo puedo declarar?"
+    actions:
+      - kind: SendActivity
+        id: sendActivity_venc
+        activity: |
+          **Calendario tributario**
+
+          [COMPLETAR EN LEVANTAMIENTO: fechas oficiales de declaraciones
+          mensuales y anuales de la empresa, enlace al calendario interno
+          o del organismo tributario del país.]
+
+          📎 Fuente: [enlace a calendario oficial / intranet]
+
+          Si tu consulta es sobre un vencimiento especial o una prórroga,
+          escribe al equipo tributario: [canal oficial].

@@ -1,0 +1,243 @@
+#!/usr/bin/env python3
+"""csctl — CLI para conectar con Microsoft Copilot Studio (vía Dataverse Web API).
+
+Permite crear y actualizar un agente conversacional de Copilot Studio desde
+este repositorio: autenticación por device code, creación del bot, carga de
+tópicos definidos en YAML y publicación.
+
+Uso típico:
+    python csctl.py login --env-url https://TUORG.crm.dynamics.com --client-id <GUID>
+    python csctl.py create-agent
+    python csctl.py push-topics
+    python csctl.py publish
+"""
+
+import argparse
+import json
+import sys
+import uuid
+from pathlib import Path
+
+try:
+    import msal
+    import requests
+    import yaml
+except ImportError as e:
+    sys.exit(f"Falta una dependencia: {e.name}. Instala con: pip install -r requirements.txt")
+
+REPO_ROOT = Path(__file__).resolve().parent
+STATE_DIR = REPO_ROOT / ".csctl"
+CONFIG_FILE = STATE_DIR / "config.json"
+TOKEN_CACHE_FILE = STATE_DIR / "token_cache.bin"
+STATE_FILE = STATE_DIR / "state.json"
+AGENT_CONFIG = REPO_ROOT / "agent" / "agent.yaml"
+TOPICS_DIR = REPO_ROOT / "agent" / "topics"
+
+API = "/api/data/v9.2"
+
+# componenttype 9 = Tópico (formato moderno YAML / "topic v2") en la tabla botcomponent
+COMPONENT_TYPE_TOPIC = 9
+
+
+# ---------------------------------------------------------------- utilidades
+
+def load_json(path: Path, default=None):
+    if path.exists():
+        return json.loads(path.read_text())
+    return default if default is not None else {}
+
+
+def save_json(path: Path, data):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(data, indent=2, ensure_ascii=False))
+
+
+def load_config():
+    cfg = load_json(CONFIG_FILE)
+    if not cfg.get("env_url") or not cfg.get("client_id"):
+        sys.exit("No hay configuración. Ejecuta primero: python csctl.py login --env-url ... --client-id ...")
+    return cfg
+
+
+def get_token(cfg, interactive=False):
+    cache = msal.SerializableTokenCache()
+    if TOKEN_CACHE_FILE.exists():
+        cache.deserialize(TOKEN_CACHE_FILE.read_text())
+
+    app = msal.PublicClientApplication(
+        cfg["client_id"],
+        authority=f"https://login.microsoftonline.com/{cfg.get('tenant', 'organizations')}",
+        token_cache=cache,
+    )
+    scopes = [cfg["env_url"].rstrip("/") + "/.default"]
+
+    result = None
+    accounts = app.get_accounts()
+    if accounts:
+        result = app.acquire_token_silent(scopes, account=accounts[0])
+
+    if not result and interactive:
+        flow = app.initiate_device_flow(scopes=scopes)
+        if "user_code" not in flow:
+            sys.exit(f"No se pudo iniciar device flow: {json.dumps(flow, indent=2)}")
+        print("\n=== AUTENTICACIÓN REQUERIDA ===")
+        print(flow["message"])  # contiene URL y código
+        print("================================\n")
+        result = app.acquire_token_by_device_flow(flow)
+
+    if not result or "access_token" not in result:
+        detail = result.get("error_description", "sin sesión guardada") if result else "sin sesión guardada"
+        sys.exit(f"No hay token válido ({detail}). Ejecuta: python csctl.py login")
+
+    if cache.has_state_changed:
+        TOKEN_CACHE_FILE.parent.mkdir(parents=True, exist_ok=True)
+        TOKEN_CACHE_FILE.write_text(cache.serialize())
+    return result["access_token"]
+
+
+def api_call(cfg, method, path, payload=None):
+    token = get_token(cfg)
+    url = cfg["env_url"].rstrip("/") + API + path
+    headers = {
+        "Authorization": f"Bearer {token}",
+        "OData-MaxVersion": "4.0",
+        "OData-Version": "4.0",
+        "Accept": "application/json",
+        "Content-Type": "application/json; charset=utf-8",
+    }
+    resp = requests.request(method, url, headers=headers, json=payload, timeout=60)
+    if resp.status_code >= 400:
+        sys.exit(f"Error {resp.status_code} en {method} {path}:\n{resp.text}")
+    return resp
+
+
+def load_agent_config():
+    if not AGENT_CONFIG.exists():
+        sys.exit(f"No existe {AGENT_CONFIG}")
+    return yaml.safe_load(AGENT_CONFIG.read_text())
+
+
+# ------------------------------------------------------------------ comandos
+
+def cmd_login(args):
+    cfg = {"env_url": args.env_url.rstrip("/"), "client_id": args.client_id,
+           "tenant": args.tenant or "organizations"}
+    save_json(CONFIG_FILE, cfg)
+    get_token(cfg, interactive=True)
+    print("Sesión iniciada y guardada en .csctl/")
+
+
+def cmd_whoami(args):
+    cfg = load_config()
+    data = api_call(cfg, "GET", "/WhoAmI").json()
+    print(json.dumps(data, indent=2))
+
+
+def cmd_list_agents(args):
+    cfg = load_config()
+    data = api_call(cfg, "GET", "/bots?$select=botid,name,schemaname,statecode&$orderby=name").json()
+    for bot in data.get("value", []):
+        print(f"{bot['botid']}  {bot['name']}  ({bot['schemaname']})")
+    if not data.get("value"):
+        print("No hay agentes en este entorno.")
+
+
+def cmd_create_agent(args):
+    cfg = load_config()
+    agent = load_agent_config()
+    payload = {
+        "name": agent["name"],
+        "schemaname": agent["schemaName"],
+        "language": agent.get("language", 3082),
+    }
+    resp = api_call(cfg, "POST", "/bots", payload)
+    # El id viene en el header OData-EntityId: .../bots(<guid>)
+    entity_id = resp.headers.get("OData-EntityId", "")
+    bot_id = entity_id.split("(")[-1].rstrip(")")
+    state = load_json(STATE_FILE)
+    state["bot_id"] = bot_id
+    save_json(STATE_FILE, state)
+    print(f"Agente creado: {agent['name']} (botid={bot_id})")
+    print("Ahora ejecuta: python csctl.py push-topics")
+
+
+def _find_topic(cfg, bot_id, schema_name):
+    q = (f"/botcomponents?$select=botcomponentid&$filter=_parentbotid_value eq {bot_id} "
+         f"and schemaname eq '{schema_name}'")
+    rows = api_call(cfg, "GET", q).json().get("value", [])
+    return rows[0]["botcomponentid"] if rows else None
+
+
+def cmd_push_topics(args):
+    cfg = load_config()
+    agent = load_agent_config()
+    state = load_json(STATE_FILE)
+    bot_id = args.bot_id or state.get("bot_id")
+    if not bot_id:
+        sys.exit("No conozco el bot. Usa --bot-id o ejecuta create-agent primero.")
+
+    files = sorted(TOPICS_DIR.glob("*.yaml"))
+    if not files:
+        sys.exit(f"No hay tópicos en {TOPICS_DIR}")
+
+    prefix = agent["schemaName"].split("_")[0]
+    for f in files:
+        topic = yaml.safe_load(f.read_text())
+        schema_name = f"{prefix}_topic_{topic['schemaSuffix']}"
+        payload = {
+            "name": topic["name"],
+            "componenttype": COMPONENT_TYPE_TOPIC,
+            "data": topic["definition"],
+            "language": agent.get("language", 3082),
+        }
+        existing = _find_topic(cfg, bot_id, schema_name)
+        if existing:
+            api_call(cfg, "PATCH", f"/botcomponents({existing})", payload)
+            print(f"Actualizado: {topic['name']}")
+        else:
+            payload["schemaname"] = schema_name
+            payload["botcomponentid"] = str(uuid.uuid4())
+            payload["ParentBotId@odata.bind"] = f"/bots({bot_id})"
+            api_call(cfg, "POST", "/botcomponents", payload)
+            print(f"Creado: {topic['name']}")
+    print("Tópicos sincronizados. Ejecuta: python csctl.py publish")
+
+
+def cmd_publish(args):
+    cfg = load_config()
+    state = load_json(STATE_FILE)
+    bot_id = args.bot_id or state.get("bot_id")
+    if not bot_id:
+        sys.exit("No conozco el bot. Usa --bot-id o ejecuta create-agent primero.")
+    api_call(cfg, "POST", f"/bots({bot_id})/Microsoft.Dynamics.CRM.PvaPublish", {})
+    print("Publicación iniciada. Revisa el estado en Copilot Studio.")
+
+
+def main():
+    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    sub = p.add_subparsers(dest="cmd", required=True)
+
+    sp = sub.add_parser("login", help="Autenticarse contra el entorno (device code)")
+    sp.add_argument("--env-url", required=True, help="URL Dataverse, p.ej. https://org.crm.dynamics.com")
+    sp.add_argument("--client-id", required=True, help="App registration (Entra ID) client id")
+    sp.add_argument("--tenant", help="Tenant ID (opcional)")
+    sp.set_defaults(func=cmd_login)
+
+    sub.add_parser("whoami", help="Verificar la sesión").set_defaults(func=cmd_whoami)
+    sub.add_parser("list-agents", help="Listar agentes del entorno").set_defaults(func=cmd_list_agents)
+    sub.add_parser("create-agent", help="Crear el agente definido en agent/agent.yaml").set_defaults(func=cmd_create_agent)
+
+    sp = sub.add_parser("push-topics", help="Crear/actualizar tópicos desde agent/topics/")
+    sp.add_argument("--bot-id", help="Bot id si no usaste create-agent")
+    sp.set_defaults(func=cmd_push_topics)
+
+    sp = sub.add_parser("publish", help="Publicar el agente")
+    sp.add_argument("--bot-id", help="Bot id si no usaste create-agent")
+    sp.set_defaults(func=cmd_publish)
+
+    args = p.parse_args()
+    args.func(args)
+
+
+if __name__ == "__main__":
+    main()

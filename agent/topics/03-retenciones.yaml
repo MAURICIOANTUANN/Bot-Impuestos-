@@ -1,0 +1,28 @@
+name: Retenciones a honorarios y proveedores
+schemaSuffix: retenciones
+definition: |
+  kind: AdaptiveDialog
+  beginDialog:
+    kind: OnRecognizedIntent
+    id: main
+    intent:
+      triggerQueries:
+        - "¿Cuánto se retiene por honorarios?"
+        - "¿debo retener impuesto a este proveedor?"
+        - "tasa de retención boleta de honorarios"
+        - "retención a proveedor extranjero"
+        - "¿quién emite el certificado de retención?"
+    actions:
+      - kind: SendActivity
+        id: sendActivity_ret
+        activity: |
+          **Retenciones**
+
+          [COMPLETAR EN LEVANTAMIENTO: tasas vigentes de retención por tipo
+          de servicio y tipo de proveedor (local/extranjero), quién las
+          aplica en el proceso de pago, y cómo se emiten los certificados.]
+
+          📎 Fuente: [normativa vigente / procedimiento interno de pagos]
+
+          ⚠️ Pagos al exterior y convenios de doble tributación SIEMPRE se
+          derivan al equipo tributario: [canal oficial].

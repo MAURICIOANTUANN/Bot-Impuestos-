@@ -1,0 +1,73 @@
+# Bot de Impuestos — Agente Tributario Corporativo en Copilot Studio
+
+Herramienta + contenido para crear y mantener un **agente conversacional de
+impuestos corporativo** en Microsoft Copilot Studio, gestionado desde este
+repositorio (agent-as-code).
+
+## ¿Qué hay aquí?
+
+```
+csctl.py                 CLI: conecta con Copilot Studio (Dataverse Web API)
+faq_to_topics.py         Convierte el CSV del levantamiento en tópicos del agente
+agent/agent.yaml         Definición del agente (nombre, idioma, instrucciones)
+agent/topics/*.yaml      Tópicos del agente (preguntas frecuentes) versionados
+docs/levantamiento.md    Guía completa del levantamiento con el equipo
+docs/plantilla-faq.csv   Planilla para capturar las FAQ y respuestas oficiales
+docs/configuracion-entra.md  Setup inicial (URL de entorno + app registration)
+```
+
+## Flujo de trabajo
+
+```
+ Levantamiento con el equipo          Este repo                    Copilot Studio
+┌──────────────────────────┐   ┌─────────────────────┐   ┌──────────────────────┐
+│ correos/tickets/encuesta │ → │ plantilla-faq.csv    │ → │ csctl.py create-agent│
+│ entrevistas + taller     │   │ faq_to_topics.py     │   │ csctl.py push-topics │
+│ respuestas aprobadas     │   │ agent/topics/*.yaml  │   │ csctl.py publish     │
+└──────────────────────────┘   └─────────────────────┘   └──────────────────────┘
+```
+
+## Inicio rápido
+
+1. **Setup (una vez):** sigue [docs/configuracion-entra.md](docs/configuracion-entra.md)
+   para obtener la URL del entorno y el client id.
+
+2. **Conectar y crear el agente:**
+
+```bash
+pip install -r requirements.txt
+python csctl.py login --env-url https://TUORG.crm.dynamics.com --client-id <CLIENT_ID>
+python csctl.py create-agent     # crea el agente definido en agent/agent.yaml
+python csctl.py push-topics      # sube los tópicos de agent/topics/
+python csctl.py publish          # publica el agente
+```
+
+3. **Levantamiento:** sigue [docs/levantamiento.md](docs/levantamiento.md),
+   completa `docs/plantilla-faq.csv` con las respuestas aprobadas y luego:
+
+```bash
+python faq_to_topics.py          # CSV → tópicos YAML
+python csctl.py push-topics && python csctl.py publish
+```
+
+4. **Despliegue en Teams:** desde la UI de Copilot Studio
+   (Canales → Microsoft Teams) una vez publicado.
+
+## Notas importantes
+
+- Los tópicos incluidos en `agent/topics/` traen las **categorías típicas**
+  de un área tributaria (vencimientos, facturas, retenciones, IVA, gastos,
+  certificados, escalamiento) con respuestas marcadas `[COMPLETAR EN
+  LEVANTAMIENTO]` — el contenido real sale de la planilla FAQ.
+- `.csctl/` guarda tokens y configuración local; está en `.gitignore` y
+  nunca debe subirse.
+- La API de Dataverse para bots (`bots` / `botcomponents` / `PvaPublish`)
+  es la misma que usa la UI de Copilot Studio, pero su contrato puede
+  evolucionar; si algún comando devuelve un error del servidor, pega el
+  mensaje en la sesión de Claude para ajustar el cliente.
+- Alternativa oficial de Microsoft por CLI: Power Platform CLI
+  (`pac copilot list|create|publish`) — útil como plan B.
+- Un agente de impuestos debe llevar **disclaimer** ("respuesta orientativa,
+  no constituye asesoría tributaria") y reglas de escalamiento; ambas cosas
+  están contempladas en las instrucciones (`agent/agent.yaml`) y en el
+  cuestionario del levantamiento.
