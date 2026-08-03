@@ -35,6 +35,13 @@ TOPICS_DIR = REPO_ROOT / "agent" / "topics"
 
 API = "/api/data/v9.2"
 
+# Client id público de Microsoft para Dataverse (usado en los ejemplos oficiales
+# de la Web API). Es multi-tenant y ya está registrado por Microsoft, así que NO
+# necesitas suscripción de Azure ni registrar una app propia.
+DEFAULT_CLIENT_ID = "51f81489-12ee-4a9e-aaae-a2591f45987d"
+# Alternativa: client id de Power Platform CLI (pac), por si tu tenant bloquea el anterior.
+PAC_CLIENT_ID = "9cee029c-6210-4654-90bb-17e6e9d36617"
+
 # componenttype 9 = Tópico (formato moderno YAML / "topic v2") en la tabla botcomponent
 COMPONENT_TYPE_TOPIC = 9
 
@@ -55,11 +62,12 @@ def save_json(path: Path, data):
 def load_config():
     cfg = load_json(CONFIG_FILE)
     if not cfg.get("env_url") or not cfg.get("client_id"):
-        sys.exit("No hay configuración. Ejecuta primero: python csctl.py login --env-url ... --client-id ...")
+        sys.exit("No hay configuración. Ejecuta primero:\n"
+                 "  python csctl.py login --env-url https://TUORG.crm2.dynamics.com")
     return cfg
 
 
-def get_token(cfg, interactive=False):
+def get_token(cfg, interactive=False, auth_mode="device"):
     cache = msal.SerializableTokenCache()
     if TOKEN_CACHE_FILE.exists():
         cache.deserialize(TOKEN_CACHE_FILE.read_text())
@@ -77,17 +85,30 @@ def get_token(cfg, interactive=False):
         result = app.acquire_token_silent(scopes, account=accounts[0])
 
     if not result and interactive:
-        flow = app.initiate_device_flow(scopes=scopes)
-        if "user_code" not in flow:
-            sys.exit(f"No se pudo iniciar device flow: {json.dumps(flow, indent=2)}")
-        print("\n=== AUTENTICACIÓN REQUERIDA ===")
-        print(flow["message"])  # contiene URL y código
-        print("================================\n")
-        result = app.acquire_token_by_device_flow(flow)
+        if auth_mode == "browser":
+            # Abre el navegador local; el client id público ya tiene http://localhost registrado.
+            result = app.acquire_token_interactive(scopes=scopes)
+        else:
+            flow = app.initiate_device_flow(scopes=scopes)
+            if "user_code" not in flow:
+                sys.exit(
+                    f"No se pudo iniciar device flow: {json.dumps(flow, indent=2)}\n"
+                    "Prueba con: python csctl.py login --env-url ... --auth browser"
+                )
+            print("\n=== AUTENTICACIÓN REQUERIDA ===")
+            print(flow["message"])  # contiene URL y código
+            print("================================\n")
+            result = app.acquire_token_by_device_flow(flow)
 
     if not result or "access_token" not in result:
         detail = result.get("error_description", "sin sesión guardada") if result else "sin sesión guardada"
-        sys.exit(f"No hay token válido ({detail}). Ejecuta: python csctl.py login")
+        hint = "Ejecuta: python csctl.py login"
+        if interactive:
+            hint = ("Alternativas:\n"
+                    "  1) python csctl.py login --env-url ... --auth browser\n"
+                    f"  2) python csctl.py login --env-url ... --client-id {PAC_CLIENT_ID}\n"
+                    "  3) Registrar tu propia app (ver docs/configuracion-acceso.md)")
+        sys.exit(f"No hay token válido ({detail}).\n{hint}")
 
     if cache.has_state_changed:
         TOKEN_CACHE_FILE.parent.mkdir(parents=True, exist_ok=True)
@@ -120,10 +141,12 @@ def load_agent_config():
 # ------------------------------------------------------------------ comandos
 
 def cmd_login(args):
-    cfg = {"env_url": args.env_url.rstrip("/"), "client_id": args.client_id,
+    cfg = {"env_url": args.env_url.rstrip("/"), "client_id": args.client_id or DEFAULT_CLIENT_ID,
            "tenant": args.tenant or "organizations"}
     save_json(CONFIG_FILE, cfg)
-    get_token(cfg, interactive=True)
+    if not args.client_id:
+        print("Usando el client id público de Microsoft para Dataverse (no requiere Azure).")
+    get_token(cfg, interactive=True, auth_mode=args.auth)
     print("Sesión iniciada y guardada en .csctl/")
 
 
@@ -217,9 +240,11 @@ def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = p.add_subparsers(dest="cmd", required=True)
 
-    sp = sub.add_parser("login", help="Autenticarse contra el entorno (device code)")
-    sp.add_argument("--env-url", required=True, help="URL Dataverse, p.ej. https://org.crm.dynamics.com")
-    sp.add_argument("--client-id", required=True, help="App registration (Entra ID) client id")
+    sp = sub.add_parser("login", help="Autenticarse contra el entorno")
+    sp.add_argument("--env-url", required=True, help="URL Dataverse, p.ej. https://org.crm2.dynamics.com")
+    sp.add_argument("--client-id", help=f"Client id propio (por defecto usa el público {DEFAULT_CLIENT_ID})")
+    sp.add_argument("--auth", choices=["device", "browser"], default="device",
+                    help="device: código en otro dispositivo (por defecto). browser: abre el navegador local.")
     sp.add_argument("--tenant", help="Tenant ID (opcional)")
     sp.set_defaults(func=cmd_login)
 

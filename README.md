@@ -13,7 +13,8 @@ agent/agent.yaml         Definición del agente (nombre, idioma, instrucciones)
 agent/topics/*.yaml      Tópicos del agente (preguntas frecuentes) versionados
 docs/levantamiento.md    Guía completa del levantamiento con el equipo
 docs/plantilla-faq.csv   Planilla para capturar las FAQ y respuestas oficiales
-docs/configuracion-entra.md  Setup inicial (URL de entorno + app registration)
+docs/configuracion-acceso.md  Cómo conectarse (sin licencia de Azure)
+docs/plan-b-manual.md    Crear el agente por la interfaz web si el CLI falla
 ```
 
 ## Flujo de trabajo
@@ -29,18 +30,25 @@ docs/configuracion-entra.md  Setup inicial (URL de entorno + app registration)
 
 ## Inicio rápido
 
-1. **Setup (una vez):** sigue [docs/configuracion-entra.md](docs/configuracion-entra.md)
-   para obtener la URL del entorno y el client id.
+> **No requiere suscripción ni licencia de Azure.** El CLI usa el client id
+> público de Microsoft para Dataverse. Solo necesitas tu cuenta corporativa
+> con acceso al entorno y una licencia/trial de Copilot Studio.
+> Detalles en [docs/configuracion-acceso.md](docs/configuracion-acceso.md).
 
-2. **Conectar y crear el agente:**
+**Ejecuta estos comandos en tu máquina** (la red de la sesión remota de Claude
+bloquea `*.dynamics.com`):
 
 ```bash
 pip install -r requirements.txt
-python csctl.py login --env-url https://TUORG.crm.dynamics.com --client-id <CLIENT_ID>
+python csctl.py login --env-url https://org47911704.crm2.dynamics.com
+python csctl.py whoami           # verifica la conexión
 python csctl.py create-agent     # crea el agente definido en agent/agent.yaml
 python csctl.py push-topics      # sube los tópicos de agent/topics/
 python csctl.py publish          # publica el agente
 ```
+
+Si el CLI no logra autenticarse por restricciones del tenant, usa
+[docs/plan-b-manual.md](docs/plan-b-manual.md).
 
 3. **Levantamiento:** sigue [docs/levantamiento.md](docs/levantamiento.md),
    completa `docs/plantilla-faq.csv` con las respuestas aprobadas y luego:
