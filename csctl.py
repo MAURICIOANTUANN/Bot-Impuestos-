@@ -308,6 +308,70 @@ def cmd_push_topics(args):
     print("Tópicos sincronizados. Ejecuta: python csctl.py publish")
 
 
+def _auth_attributes(cfg):
+    """Atributos de autenticación de la tabla bot, descubiertos desde metadatos."""
+    q = ("/EntityDefinitions(LogicalName='bot')/Attributes"
+         "?$select=LogicalName,AttributeType&$filter=contains(LogicalName,'auth')")
+    return api_call(cfg, "GET", q).json().get("value", [])
+
+
+def _picklist_options(cfg, attr):
+    q = (f"/EntityDefinitions(LogicalName='bot')/Attributes(LogicalName='{attr}')"
+         "/Microsoft.Dynamics.CRM.PicklistAttributeMetadata?$expand=OptionSet($select=Options)")
+    try:
+        meta = api_call(cfg, "GET", q).json()
+    except SystemExit:
+        return []
+    opts = (meta.get("OptionSet") or {}).get("Options") or []
+    salida = []
+    for o in opts:
+        etiqueta = (((o.get("Label") or {}).get("UserLocalizedLabel") or {}).get("Label")
+                    or str(o.get("Value")))
+        salida.append((o.get("Value"), etiqueta))
+    return salida
+
+
+def cmd_auth(args):
+    """Inspecciona o fija la configuración de autenticación del agente.
+
+    Un agente creado por la Web API queda sin esta configuración y el panel
+    de pruebas falla con AuthenticationNotConfigured.
+    """
+    cfg = load_config()
+    state = load_json(STATE_FILE)
+    bot_id = args.bot_id or state.get("bot_id")
+    if not bot_id:
+        sys.exit("No conozco el bot. Usa --bot-id o ejecuta create-agent primero.")
+
+    attrs = [a["LogicalName"] for a in _auth_attributes(cfg)]
+    if not attrs:
+        sys.exit("No se encontraron atributos de autenticación en la tabla bot.")
+
+    if args.set is None:
+        print("Atributos de autenticación de la tabla 'bot':")
+        for a in attrs:
+            print(f"  - {a}")
+        actual = api_call(cfg, "GET",
+                          f"/bots({bot_id})?$select={','.join(attrs)}").json()
+        print(f"\nValores actuales del agente {bot_id}:")
+        for a in attrs:
+            print(f"  {a} = {actual.get(a)!r}")
+        for a in attrs:
+            opciones = _picklist_options(cfg, a)
+            if opciones:
+                print(f"\nOpciones válidas de {a}:")
+                for val, etiqueta in opciones:
+                    print(f"  {val} = {etiqueta}")
+        print(f"\nPara fijarlo:  python csctl.py auth --attr {attrs[0]} --set <valor>")
+        print("Después publica de nuevo: python csctl.py publish")
+        return
+
+    attr = args.attr or "authenticationmode"
+    api_call(cfg, "PATCH", f"/bots({bot_id})", {attr: args.set})
+    print(f"{attr} = {args.set} aplicado al agente {bot_id}.")
+    print("Publica de nuevo para que tome efecto: python csctl.py publish")
+
+
 def cmd_list_topics(args):
     """Solo lectura: muestra los componentes de un agente sin modificarlo."""
     cfg = load_config()
@@ -387,6 +451,12 @@ def main():
                     help="Eliminar del agente los tópicos gestionados por el repo "
                          "que ya no existen localmente (no toca los de sistema)")
     sp.set_defaults(func=cmd_push_topics)
+
+    sp = sub.add_parser("auth", help="Ver o fijar la configuración de autenticación del agente")
+    sp.add_argument("--bot-id", help="Bot id si no usaste create-agent")
+    sp.add_argument("--attr", help="Atributo a modificar (por defecto authenticationmode)")
+    sp.add_argument("--set", type=int, help="Valor a fijar; sin este flag solo muestra")
+    sp.set_defaults(func=cmd_auth)
 
     sp = sub.add_parser("list-topics", help="Ver los componentes de un agente (solo lectura)")
     sp.add_argument("--bot-id", help="Bot id a inspeccionar")

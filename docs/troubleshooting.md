@@ -62,6 +62,35 @@ Si el 409 persiste: esperar 1-2 minutos tras crear el agente (el
 aprovisionamiento es asíncrono) o publicar una primera vez desde la interfaz
 de Copilot Studio.
 
+## 6. Panel de pruebas → "La autenticación no está configurada para este bot"
+
+**Síntoma**: `AuthenticationNotConfigured` al escribir en el panel de pruebas.
+
+**Causa**: la interfaz de Copilot Studio inicializa la configuración de
+autenticación al crear un agente. Un agente creado por la Web API queda sin
+ese registro, y sin él no se puede iniciar la conversación.
+
+**Solución rápida (recomendada)**: en Copilot Studio, con el agente abierto,
+**Configuración → Seguridad → Autenticación**, elige una opción, guarda y
+**vuelve a publicar**.
+
+Para un agente corporativo interno, la opción correcta es autenticar con
+Microsoft / Entra ID: restringe el uso a los usuarios del tenant, que es lo
+que se necesita antes de desplegarlo en Teams. "Sin autenticación" sirve para
+probar, pero no es adecuada para el despliegue.
+
+**Alternativa por CLI**: inspecciona qué atributos y valores acepta tu entorno
+y fíjalo sin salir de la terminal.
+
+```powershell
+python csctl.py auth                       # muestra atributos, valor actual y opciones
+python csctl.py auth --attr <atributo> --set <valor>
+python csctl.py publish
+```
+
+El comando descubre los atributos y las opciones desde los metadatos del
+entorno, en vez de asumir nombres o valores fijos.
+
 ## Nota sobre el entorno remoto de Claude
 
 La sesión de Claude Code en la nube **no puede alcanzar `*.dynamics.com`**
