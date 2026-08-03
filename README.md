@@ -14,8 +14,17 @@ agent/topics/*.yaml      Tópicos del agente (preguntas frecuentes) versionados
 docs/levantamiento.md    Guía completa del levantamiento con el equipo
 docs/plantilla-faq.csv   Planilla para capturar las FAQ y respuestas oficiales
 docs/configuracion-acceso.md  Cómo conectarse (sin licencia de Azure)
+docs/acceso-condicional.md    Si el login lo bloquea una política de TI
+docs/troubleshooting.md  Errores encontrados y resueltos
 docs/plan-b-manual.md    Crear el agente por la interfaz web si el CLI falla
 ```
+
+## Estado
+
+Flujo verificado de punta a punta contra un entorno real: el agente se crea,
+recibe los 7 tópicos y se publica desde el CLI. Los tópicos traen las
+categorías típicas de un área tributaria con las respuestas marcadas
+`[COMPLETAR EN LEVANTAMIENTO]` — el contenido real sale de la planilla FAQ.
 
 ## Flujo de trabajo
 
