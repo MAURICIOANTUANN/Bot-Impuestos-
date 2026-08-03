@@ -2,12 +2,13 @@
 # csctl.py lee este archivo en `create-agent`.
 
 name: Asistente Tributario Corporativo
-# schemaname en Dataverse: prefijo_nombre (solo letras/números/guión bajo)
-schemaName: bti_asistenteTributario
-# LCID del idioma principal del agente:
-#   3082 = Español (España) · 13322 = Español (Chile) · 2058 = Español (México)
-#   10250 = Español (Perú) · 11274 = Español (Argentina)
-language: 3082
+# schemaname en Dataverse: prefijo_nombre (solo letras/números/guión bajo).
+# crb62_ es el prefijo del publisher usado por los agentes de este entorno.
+schemaName: crb62_asistenteTributario
+# LCID del idioma. Copilot Studio NO acepta variantes regionales del español
+# (3082, 13322, 2058...): el único valor válido para español es 1034.
+# Otros aceptados: 1033 en-US · 1046 pt-BR · 2057 en-GB · 1036 fr
+language: 1034
 
 description: >
   Agente interno que resuelve las consultas tributarias más frecuentes del

@@ -45,6 +45,16 @@ PAC_CLIENT_ID = "9cee029c-6210-4654-90bb-17e6e9d36617"
 # componenttype 9 = Tópico (formato moderno YAML / "topic v2") en la tabla botcomponent
 COMPONENT_TYPE_TOPIC = 9
 
+DEFAULT_LANGUAGE = 1034  # español (Copilot Studio no acepta variantes regionales)
+# LCIDs que acepta la tabla 'bot' de Dataverse.
+ACCEPTED_LANGUAGES = {
+    1033, 1034, 1046, 1036, 1043, 1044, 1030, 1053, 1040, 1031, 2052, 1028,
+    1025, 1041, 1042, 1081, 1057, 1049, 1045, 1055, 1054, 1035, 1032, 1029,
+    2057, 3084, 21514, 3081, 1037, 2070, 20490, 1038, 1058, 1063, 1048, 1062,
+    1061, 1060, 1066, 1050, 2074, 1026, 1051, 1027, 3098, 1069, 1110, 1087,
+    1086, 5129,
+}
+
 
 # ---------------------------------------------------------------- utilidades
 
@@ -181,10 +191,24 @@ def cmd_list_agents(args):
 def cmd_create_agent(args):
     cfg = load_config()
     agent = load_agent_config()
+    lang = agent.get("language", DEFAULT_LANGUAGE)
+    if lang not in ACCEPTED_LANGUAGES:
+        sys.exit(f"El idioma {lang} no es válido para Copilot Studio. "
+                 f"Para español usa 1034 (no acepta variantes regionales).")
+
+    existing = api_call(cfg, "GET",
+                        f"/bots?$select=botid,name&$filter=schemaname eq '{agent['schemaName']}'"
+                        ).json().get("value", [])
+    if existing and not args.force:
+        sys.exit(f"Ya existe un agente con schemaname '{agent['schemaName']}' "
+                 f"(botid={existing[0]['botid']}).\n"
+                 "Usa ese id con --bot-id en push-topics, o crea otro cambiando "
+                 "schemaName en agent/agent.yaml, o repite con --force.")
+
     payload = {
         "name": agent["name"],
         "schemaname": agent["schemaName"],
-        "language": agent.get("language", 3082),
+        "language": lang,
     }
     resp = api_call(cfg, "POST", "/bots", payload)
     # El id viene en el header OData-EntityId: .../bots(<guid>)
@@ -224,7 +248,7 @@ def cmd_push_topics(args):
             "name": topic["name"],
             "componenttype": COMPONENT_TYPE_TOPIC,
             "data": topic["definition"],
-            "language": agent.get("language", 3082),
+            "language": agent.get("language", DEFAULT_LANGUAGE),
         }
         existing = _find_topic(cfg, bot_id, schema_name)
         if existing:
@@ -264,7 +288,9 @@ def main():
 
     sub.add_parser("whoami", help="Verificar la sesión").set_defaults(func=cmd_whoami)
     sub.add_parser("list-agents", help="Listar agentes del entorno").set_defaults(func=cmd_list_agents)
-    sub.add_parser("create-agent", help="Crear el agente definido en agent/agent.yaml").set_defaults(func=cmd_create_agent)
+    sp = sub.add_parser("create-agent", help="Crear el agente definido en agent/agent.yaml")
+    sp.add_argument("--force", action="store_true", help="Crear aunque ya exista uno con ese schemaname")
+    sp.set_defaults(func=cmd_create_agent)
 
     sp = sub.add_parser("push-topics", help="Crear/actualizar tópicos desde agent/topics/")
     sp.add_argument("--bot-id", help="Bot id si no usaste create-agent")
