@@ -1,6 +1,9 @@
 # Credenciales y estado local de csctl — NUNCA subir al repo
 .csctl/
 
+# Volcados de agentes existentes (pueden contener contenido interno)
+dump/
+
 __pycache__/
 *.pyc
 .venv/

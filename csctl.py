@@ -14,6 +14,7 @@ Uso típico:
 
 import argparse
 import json
+import re
 import sys
 import uuid
 from pathlib import Path
@@ -221,6 +222,34 @@ def cmd_create_agent(args):
     print("Ahora ejecuta: python csctl.py push-topics")
 
 
+def _parent_bot_navprop(cfg):
+    """Descubre el nombre real de la propiedad de navegación botcomponent -> bot.
+
+    El nombre varía entre versiones del entorno, así que se consulta a los
+    metadatos en vez de asumirlo. El resultado se cachea en .csctl/state.json.
+    """
+    state = load_json(STATE_FILE)
+    if state.get("parent_navprop"):
+        return state["parent_navprop"]
+
+    q = ("/EntityDefinitions(LogicalName='botcomponent')/ManyToOneRelationships"
+         "?$select=ReferencingAttribute,ReferencedEntity,ReferencingEntityNavigationPropertyName")
+    rels = api_call(cfg, "GET", q).json().get("value", [])
+    match = next((r for r in rels
+                  if r.get("ReferencedEntity") == "bot"
+                  and r.get("ReferencingAttribute") == "parentbotid"), None)
+    if not match:
+        candidates = [r for r in rels if r.get("ReferencedEntity") == "bot"]
+        sys.exit("No se encontró la relación botcomponent->bot en los metadatos.\n"
+                 f"Candidatas: {json.dumps(candidates, indent=2)}")
+
+    navprop = match["ReferencingEntityNavigationPropertyName"]
+    state["parent_navprop"] = navprop
+    save_json(STATE_FILE, state)
+    print(f"Propiedad de navegación detectada: {navprop}")
+    return navprop
+
+
 def _find_topic(cfg, bot_id, schema_name):
     q = (f"/botcomponents?$select=botcomponentid&$filter=_parentbotid_value eq {bot_id} "
          f"and schemaname eq '{schema_name}'")
@@ -240,6 +269,7 @@ def cmd_push_topics(args):
     if not files:
         sys.exit(f"No hay tópicos en {TOPICS_DIR}")
 
+    navprop = _parent_bot_navprop(cfg)
     prefix = agent["schemaName"].split("_")[0]
     for f in files:
         topic = yaml.safe_load(f.read_text())
@@ -257,10 +287,39 @@ def cmd_push_topics(args):
         else:
             payload["schemaname"] = schema_name
             payload["botcomponentid"] = str(uuid.uuid4())
-            payload["ParentBotId@odata.bind"] = f"/bots({bot_id})"
+            payload[f"{navprop}@odata.bind"] = f"/bots({bot_id})"
             api_call(cfg, "POST", "/botcomponents", payload)
             print(f"Creado: {topic['name']}")
     print("Tópicos sincronizados. Ejecuta: python csctl.py publish")
+
+
+def cmd_list_topics(args):
+    """Solo lectura: muestra los componentes de un agente sin modificarlo."""
+    cfg = load_config()
+    state = load_json(STATE_FILE)
+    bot_id = args.bot_id or state.get("bot_id")
+    if not bot_id:
+        sys.exit("No conozco el bot. Usa --bot-id o ejecuta create-agent primero.")
+
+    q = (f"/botcomponents?$select=name,schemaname,componenttype"
+         f"&$filter=_parentbotid_value eq {bot_id}&$orderby=name")
+    rows = api_call(cfg, "GET", q).json().get("value", [])
+    if not rows:
+        print("Este agente no tiene componentes.")
+        return
+    for r in rows:
+        tipo = "tópico" if r.get("componenttype") == COMPONENT_TYPE_TOPIC else f"tipo {r.get('componenttype')}"
+        print(f"[{tipo}] {r['name']}  ({r['schemaname']})")
+    print(f"\nTotal: {len(rows)} componente(s).")
+
+    if args.dump:
+        dump_dir = REPO_ROOT / "dump" / bot_id
+        dump_dir.mkdir(parents=True, exist_ok=True)
+        full = api_call(cfg, "GET", f"/botcomponents?$filter=_parentbotid_value eq {bot_id}").json()
+        for r in full.get("value", []):
+            name = re.sub(r"[^A-Za-z0-9_.-]", "_", r.get("schemaname") or r["botcomponentid"])
+            (dump_dir / f"{name}.yaml").write_text(r.get("data") or "", encoding="utf-8")
+        print(f"Contenido volcado en {dump_dir}")
 
 
 def cmd_publish(args):
@@ -269,7 +328,22 @@ def cmd_publish(args):
     bot_id = args.bot_id or state.get("bot_id")
     if not bot_id:
         sys.exit("No conozco el bot. Usa --bot-id o ejecuta create-agent primero.")
-    api_call(cfg, "POST", f"/bots({bot_id})/Microsoft.Dynamics.CRM.PvaPublish", {})
+    try:
+        api_call(cfg, "POST", f"/bots({bot_id})/Microsoft.Dynamics.CRM.PvaPublish", {})
+    except SystemExit as e:
+        if "409" in str(e) or "Conflict" in str(e):
+            print(str(e), file=sys.stderr)
+            sys.exit(
+                "\nUn 409 al publicar suele significar que el agente todavía no tiene\n"
+                "contenido publicable, o que su aprovisionamiento no ha terminado.\n"
+                "Qué hacer:\n"
+                "  1) Ejecuta primero push-topics y reintenta.\n"
+                "  2) Espera 1-2 minutos tras crear el agente (el aprovisionamiento\n"
+                "     es asíncrono) y reintenta.\n"
+                "  3) Abre el agente en https://copilotstudio.microsoft.com y publica\n"
+                "     desde ahí una primera vez; después el CLI suele funcionar."
+            )
+        raise
     print("Publicación iniciada. Revisa el estado en Copilot Studio.")
 
 
@@ -295,6 +369,11 @@ def main():
     sp = sub.add_parser("push-topics", help="Crear/actualizar tópicos desde agent/topics/")
     sp.add_argument("--bot-id", help="Bot id si no usaste create-agent")
     sp.set_defaults(func=cmd_push_topics)
+
+    sp = sub.add_parser("list-topics", help="Ver los componentes de un agente (solo lectura)")
+    sp.add_argument("--bot-id", help="Bot id a inspeccionar")
+    sp.add_argument("--dump", action="store_true", help="Guardar el contenido en dump/<botid>/")
+    sp.set_defaults(func=cmd_list_topics)
 
     sp = sub.add_parser("publish", help="Publicar el agente")
     sp.add_argument("--bot-id", help="Bot id si no usaste create-agent")
