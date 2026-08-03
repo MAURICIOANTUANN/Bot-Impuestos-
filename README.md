@@ -8,16 +8,35 @@ repositorio (agent-as-code).
 
 ```
 csctl.py                 CLI: conecta con Copilot Studio (Dataverse Web API)
-faq_to_topics.py         Convierte el CSV del levantamiento en tópicos del agente
+build_kb.py              Genera la base de conocimiento (respuestas generativas)
+kb/                      Base de conocimiento que se carga en Copilot Studio
+faq_to_topics.py         Convierte el CSV en tópicos (modo clásico, rígido)
 agent/agent.yaml         Definición del agente (nombre, idioma, instrucciones)
 agent/topics/*.yaml      Tópicos del agente (preguntas frecuentes) versionados
 docs/levantamiento.md    Guía completa del levantamiento con el equipo
 docs/plantilla-faq.csv   Planilla para capturar las FAQ y respuestas oficiales
+docs/conocimiento.md     Cómo pasar a respuestas generativas y conectar el SII
 docs/configuracion-acceso.md  Cómo conectarse (sin licencia de Azure)
 docs/acceso-condicional.md    Si el login lo bloquea una política de TI
 docs/troubleshooting.md  Errores encontrados y resueltos
 docs/plan-b-manual.md    Crear el agente por la interfaz web si el CLI falla
 ```
+
+## Dos modos de funcionamiento
+
+| | Modo clásico (tópicos) | Modo generativo (conocimiento) |
+|---|---|---|
+| Cómo responde | Coincidencia con frases de activación | Razona sobre la base de conocimiento |
+| Si cambias la redacción | No responde | Responde igual |
+| Casos nuevos | No los cubre | Los razona con los criterios aprobados |
+| Se arma con | `faq_to_topics.py` → `push-topics` | `build_kb.py` → subir `kb/` en la UI |
+
+El modo generativo es el recomendado. Guía completa en
+[docs/conocimiento.md](docs/conocimiento.md).
+
+La derivación al equipo humano se mantiene como **tópico determinista**
+(`agent/topics/00-derivacion.yaml`) en ambos modos: no debe depender del
+criterio del modelo.
 
 ## Estado — MVP ola 1 (Chile)
 

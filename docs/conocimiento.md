@@ -1,0 +1,134 @@
+# De tópicos rígidos a respuestas generativas
+
+## El problema
+
+Un tópico de Copilot Studio se activa por **coincidencia con sus frases de
+activación**. Si el usuario redacta la pregunta de otra forma, no hay match y
+el agente no responde. Por eso un agente hecho solo de tópicos se siente
+"tonto": no razona, reconoce.
+
+## La solución
+
+Mover el contenido de **tópicos** a **fuentes de conocimiento**, y activar la
+**orquestación generativa**. Con eso el modelo:
+
+- entiende la consulta aunque esté redactada de otra forma;
+- combina varios criterios para responder un caso concreto;
+- pregunta lo que le falta antes de concluir;
+- deriva cuando el tema no está en su base.
+
+Los tópicos siguen siendo útiles, pero solo para lo que debe ser
+**determinista** (la derivación al equipo humano), no para el contenido.
+
+---
+
+## Paso 1 — Activar la orquestación generativa
+
+1. Abre el agente en https://copilotstudio.microsoft.com
+2. **Configuración** → **Generative AI** (Orquestación / IA generativa).
+3. Selecciona **Generativa** en lugar de "Clásica".
+4. En **Instrucciones**, pega el campo `instructions` de `agent/agent.yaml`.
+5. Guarda.
+
+## Paso 2 — Cargar la base de conocimiento
+
+Los tres archivos de `kb/` son la base del agente. Genera los actualizados con:
+
+```powershell
+python build_kb.py
+```
+
+Luego, en el agente: **Conocimiento** → **Agregar conocimiento** → **Archivos**,
+y sube:
+
+| Archivo | Qué aporta |
+|---|---|
+| `kb/01-criterios-tributarios.md` | Los 22 criterios aprobados, con su norma de respaldo |
+| `kb/02-checklist-factura.md` | Reglas para evaluar una factura descrita por el usuario |
+| `kb/03-alcance-y-derivacion.md` | Qué responde, qué deriva, y los temas sin criterio aprobado |
+
+> Copilot Studio acepta archivos de conocimiento en formatos de documento
+> habituales. Si el `.md` no es aceptado en tu entorno, conviértelos a PDF o
+> DOCX antes de subirlos; el contenido es el mismo.
+
+## Paso 3 — Ajustar el comportamiento
+
+En **Configuración → Generative AI**:
+
+- **Usar solo el conocimiento propio**: activado. Evita que el agente responda
+  con conocimiento general del modelo, que es exactamente lo que no queremos
+  en materia tributaria.
+- **Moderación de contenido**: en el nivel más alto. Reduce respuestas
+  especulativas.
+
+## Paso 4 — Reducir los tópicos rígidos
+
+Con el conocimiento cargado, los 22 tópicos generados desde la FAQ pasan a ser
+redundantes y pueden competir con la respuesta generativa. Para retirarlos
+dejando solo la derivación:
+
+```powershell
+python csctl.py push-topics --prune
+```
+
+(previo vaciado de `agent/topics/`, ver README). Los tópicos de sistema del
+agente no se tocan.
+
+---
+
+## Conectar las circulares y oficios del SII
+
+Hay tres caminos, de menor a mayor esfuerzo:
+
+### A. Sitio público del SII como fuente (el más rápido)
+
+En **Conocimiento** → **Agregar conocimiento** → **Sitio web público**, agrega
+las secciones de normativa del SII (circulares, resoluciones, jurisprudencia
+administrativa).
+
+- **Ventaja**: se mantiene sola, sin descargar nada.
+- **Límite importante**: la indexación de sitios públicos se apoya en un
+  índice de búsqueda web, así que **no garantiza cobertura completa ni
+  inmediata** de cada oficio. Sirve para orientar y citar, no para afirmar
+  con certeza que una circular dice algo.
+- Por eso las instrucciones del agente le prohíben inventar números de
+  circular u oficio: si no lo tiene confirmado, deriva.
+
+### B. SharePoint curado (el recomendado para producción)
+
+1. Crear un sitio SharePoint **solo con normativa**: circulares, resoluciones y
+   oficios en PDF, más los procedimientos internos aprobados.
+2. Conectarlo como fuente de conocimiento del agente.
+
+Tu levantamiento ya advierte por qué esto importa: indexar carpetas
+operativas expone planillas con datos sensibles. Un sitio curado evita ese
+riesgo y da control sobre qué versión de cada documento responde el agente.
+
+### C. Azure AI Search (máximo control)
+
+Descargar el corpus de circulares y oficios, indexarlo en Azure AI Search y
+conectarlo al agente. Da búsqueda semántica sobre el texto completo, citas
+exactas y control de versiones. Requiere suscripción de Azure e infraestructura,
+por lo que corresponde a una ola posterior.
+
+### Recomendación
+
+Ola 1: **A** (sitio del SII) sumado a los archivos de `kb/`, que son la fuente
+autorizada. Ola 2: migrar a **B** cuando exista el sitio SharePoint curado.
+
+---
+
+## Sobre analizar una factura adjunta
+
+Que el usuario **suba** una factura y el agente la lea es un paso adicional:
+el agente no interpreta un PDF o una imagen adjunta por sí solo.
+
+- **Hoy, sin desarrollo**: el usuario describe la factura y el agente la evalúa
+  con `kb/02-checklist-factura.md`, preguntando los datos que falten. Esto ya
+  funciona y cubre la mayoría de los casos.
+- **Con desarrollo**: un flujo de Power Automate con AI Builder o Azure
+  Document Intelligence extrae los campos del documento (RUT, folio, fecha,
+  neto, IVA, total) y se los entrega al agente, que aplica el mismo checklist.
+
+La segunda opción es un proyecto en sí mismo. Conviene medir primero cuántas
+consultas reales lo necesitan antes de construirlo.

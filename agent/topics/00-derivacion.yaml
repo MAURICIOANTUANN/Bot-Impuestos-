@@ -1,0 +1,35 @@
+# Tópico determinista: NO se genera desde la FAQ y sobrevive a build/prune.
+# La derivación al equipo humano no debe depender del criterio del modelo.
+name: Derivar al equipo tributario
+schemaSuffix: derivacion
+definition: |
+  kind: AdaptiveDialog
+  beginDialog:
+    kind: OnRecognizedIntent
+    id: main
+    intent:
+      triggerQueries:
+        - "quiero hablar con el equipo de impuestos"
+        - "necesito asesoría tributaria"
+        - "mi caso es especial"
+        - "¿a quién le pregunto esto?"
+        - "contacto del área tributaria"
+        - "tengo una notificación del SII"
+        - "me llegó una citación"
+        - "estoy en una fiscalización"
+        - "necesito hacer un pago al exterior"
+        - "tengo que remesar dinero al extranjero"
+    actions:
+      - kind: SendActivity
+        id: sendActivity_derivacion
+        activity: |-
+          Este caso necesita revisión del equipo tributario.
+
+          Escribe al buzón del área de Impuestos Corporativo; recibirás un
+          acuse automático.
+
+          Para agilizar la respuesta indica: tipo de operación, país de la
+          contraparte, fecha límite y si hay una notificación del SII de
+          por medio.
+
+          [COMPLETAR: canal oficial y SLA confirmados con el área]
