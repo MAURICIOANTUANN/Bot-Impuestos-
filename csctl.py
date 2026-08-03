@@ -67,7 +67,19 @@ def load_config():
     return cfg
 
 
-def get_token(cfg, interactive=False, auth_mode="device"):
+def _try_device_flow(app, scopes):
+    """Inicia el device code flow. Devuelve None si el tenant lo rechaza."""
+    flow = app.initiate_device_flow(scopes=scopes)
+    if "user_code" not in flow:
+        print(f"No se pudo iniciar el device flow: {flow.get('error_description', flow)}")
+        return None
+    print("\n=== AUTENTICACIÓN REQUERIDA ===")
+    print(flow["message"])  # contiene URL y código
+    print("================================\n")
+    return app.acquire_token_by_device_flow(flow)
+
+
+def get_token(cfg, interactive=False, auth_mode="auto"):
     cache = msal.SerializableTokenCache()
     if TOKEN_CACHE_FILE.exists():
         cache.deserialize(TOKEN_CACHE_FILE.read_text())
@@ -85,29 +97,30 @@ def get_token(cfg, interactive=False, auth_mode="device"):
         result = app.acquire_token_silent(scopes, account=accounts[0])
 
     if not result and interactive:
-        if auth_mode == "browser":
+        if auth_mode in ("device", "auto"):
+            result = _try_device_flow(app, scopes)
+            # Muchos tenants bloquean el device code flow por Acceso Condicional.
+            # En ese caso el navegador local suele sí cumplir la política.
+            if auth_mode == "auto" and (not result or "access_token" not in result):
+                print("\nEl flujo de código de dispositivo fue rechazado "
+                      "(política de tu organización).")
+                print("Reintentando con el navegador local...\n")
+                result = app.acquire_token_interactive(scopes=scopes)
+        else:
             # Abre el navegador local; el client id público ya tiene http://localhost registrado.
             result = app.acquire_token_interactive(scopes=scopes)
-        else:
-            flow = app.initiate_device_flow(scopes=scopes)
-            if "user_code" not in flow:
-                sys.exit(
-                    f"No se pudo iniciar device flow: {json.dumps(flow, indent=2)}\n"
-                    "Prueba con: python csctl.py login --env-url ... --auth browser"
-                )
-            print("\n=== AUTENTICACIÓN REQUERIDA ===")
-            print(flow["message"])  # contiene URL y código
-            print("================================\n")
-            result = app.acquire_token_by_device_flow(flow)
 
     if not result or "access_token" not in result:
         detail = result.get("error_description", "sin sesión guardada") if result else "sin sesión guardada"
         hint = "Ejecuta: python csctl.py login"
         if interactive:
-            hint = ("Alternativas:\n"
+            hint = ("Alternativas, en orden:\n"
                     "  1) python csctl.py login --env-url ... --auth browser\n"
-                    f"  2) python csctl.py login --env-url ... --client-id {PAC_CLIENT_ID}\n"
-                    "  3) Registrar tu propia app (ver docs/configuracion-acceso.md)")
+                    f"  2) python csctl.py login --env-url ... --client-id {PAC_CLIENT_ID} --auth browser\n"
+                    "  3) Registrar tu propia app (ver docs/configuracion-acceso.md)\n"
+                    "  4) Sin CLI: crear el agente desde la web (ver docs/plan-b-manual.md)\n"
+                    "\nSi el mensaje habla de políticas o permisos del administrador, es\n"
+                    "Acceso Condicional de tu organización: revisa docs/acceso-condicional.md")
         sys.exit(f"No hay token válido ({detail}).\n{hint}")
 
     if cache.has_state_changed:
@@ -243,8 +256,9 @@ def main():
     sp = sub.add_parser("login", help="Autenticarse contra el entorno")
     sp.add_argument("--env-url", required=True, help="URL Dataverse, p.ej. https://org.crm2.dynamics.com")
     sp.add_argument("--client-id", help=f"Client id propio (por defecto usa el público {DEFAULT_CLIENT_ID})")
-    sp.add_argument("--auth", choices=["device", "browser"], default="device",
-                    help="device: código en otro dispositivo (por defecto). browser: abre el navegador local.")
+    sp.add_argument("--auth", choices=["auto", "device", "browser"], default="auto",
+                    help="auto: intenta device code y cae al navegador si el tenant lo bloquea "
+                         "(por defecto). device: solo código. browser: solo navegador local.")
     sp.add_argument("--tenant", help="Tenant ID (opcional)")
     sp.set_defaults(func=cmd_login)
 
