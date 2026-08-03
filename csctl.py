@@ -2,13 +2,14 @@
 """csctl — CLI para conectar con Microsoft Copilot Studio (vía Dataverse Web API).
 
 Permite crear y actualizar un agente conversacional de Copilot Studio desde
-este repositorio: autenticación por device code, creación del bot, carga de
+este repositorio: autenticación interactiva, creación del bot, carga de
 tópicos definidos en YAML y publicación.
 
 Uso típico:
-    python csctl.py login --env-url https://TUORG.crm.dynamics.com --client-id <GUID>
+    python csctl.py login --env-url https://TUORG.crm2.dynamics.com --auth browser
     python csctl.py create-agent
     python csctl.py push-topics
+    python csctl.py list-topics
     python csctl.py publish
 """
 
@@ -61,13 +62,13 @@ ACCEPTED_LANGUAGES = {
 
 def load_json(path: Path, default=None):
     if path.exists():
-        return json.loads(path.read_text())
+        return json.loads(path.read_text(encoding="utf-8"))
     return default if default is not None else {}
 
 
 def save_json(path: Path, data):
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(data, indent=2, ensure_ascii=False))
+    path.write_text(json.dumps(data, indent=2, ensure_ascii=False), encoding="utf-8")
 
 
 def load_config():
@@ -93,7 +94,7 @@ def _try_device_flow(app, scopes):
 def get_token(cfg, interactive=False, auth_mode="auto"):
     cache = msal.SerializableTokenCache()
     if TOKEN_CACHE_FILE.exists():
-        cache.deserialize(TOKEN_CACHE_FILE.read_text())
+        cache.deserialize(TOKEN_CACHE_FILE.read_text(encoding="utf-8"))
 
     app = msal.PublicClientApplication(
         cfg["client_id"],
@@ -136,7 +137,7 @@ def get_token(cfg, interactive=False, auth_mode="auto"):
 
     if cache.has_state_changed:
         TOKEN_CACHE_FILE.parent.mkdir(parents=True, exist_ok=True)
-        TOKEN_CACHE_FILE.write_text(cache.serialize())
+        TOKEN_CACHE_FILE.write_text(cache.serialize(), encoding="utf-8")
     return result["access_token"]
 
 
@@ -159,7 +160,7 @@ def api_call(cfg, method, path, payload=None):
 def load_agent_config():
     if not AGENT_CONFIG.exists():
         sys.exit(f"No existe {AGENT_CONFIG}")
-    return yaml.safe_load(AGENT_CONFIG.read_text())
+    return yaml.safe_load(AGENT_CONFIG.read_text(encoding="utf-8"))
 
 
 # ------------------------------------------------------------------ comandos
@@ -272,7 +273,7 @@ def cmd_push_topics(args):
     navprop = _parent_bot_navprop(cfg)
     prefix = agent["schemaName"].split("_")[0]
     for f in files:
-        topic = yaml.safe_load(f.read_text())
+        topic = yaml.safe_load(f.read_text(encoding="utf-8"))
         schema_name = f"{prefix}_topic_{topic['schemaSuffix']}"
         payload = {
             "name": topic["name"],
