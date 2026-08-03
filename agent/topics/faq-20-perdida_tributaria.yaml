@@ -1,0 +1,26 @@
+name: ¿Cómo se imputa una pérdida tributaria?
+schemaSuffix: faq_perdida_tributaria
+definition: |
+  kind: AdaptiveDialog
+  beginDialog:
+    kind: OnRecognizedIntent
+    id: main
+    intent:
+      triggerQueries:
+        - "¿Cómo se imputa una pérdida tributaria?"
+        - "pérdida tributaria"
+        - "¿la pérdida se puede arrastrar?"
+        - "imputación de pérdidas de ejercicios anteriores"
+    actions:
+      - kind: SendActivity
+        id: sendActivity_1
+        activity: |-
+          La pérdida del ejercicio se imputa a las utilidades del mismo ejercicio y, de subsistir, a las de los ejercicios siguientes, sin límite de tiempo.
+          La pérdida debe estar debidamente acreditada y determinada conforme a las reglas de la RLI.
+          Su arrastre queda sujeto a las limitaciones por cambio de propiedad de la sociedad.
+          
+          📎 Fuente: Art. 31 N°3 LIR
+          
+          ⚠️ Este tema requiere revisión caso a caso. Contacta al equipo tributario antes de decidir.
+          
+          _Respuesta referencial de uso interno, basada en normativa vigente a la fecha de última revisión. No constituye asesoría tributaria ni sustituye el análisis del caso concreto. Ante operaciones específicas, contacta a Impuestos Corporativo._

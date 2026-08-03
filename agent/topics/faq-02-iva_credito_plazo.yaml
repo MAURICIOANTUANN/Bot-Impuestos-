@@ -1,0 +1,24 @@
+name: ¿Hasta cuándo puedo usar el crédito fiscal de una factura que llegó atrasada?
+schemaSuffix: faq_iva_credito_plazo
+definition: |
+  kind: AdaptiveDialog
+  beginDialog:
+    kind: OnRecognizedIntent
+    id: main
+    intent:
+      triggerQueries:
+        - "¿Hasta cuándo puedo usar el crédito fiscal de una factura que llegó atrasada?"
+        - "factura recibida con retraso crédito fiscal"
+        - "¿puedo usar el IVA de una factura de meses anteriores?"
+        - "plazo para usar el crédito fiscal"
+    actions:
+      - kind: SendActivity
+        id: sendActivity_1
+        activity: |-
+          El crédito fiscal se usa en el mismo período en que se recibe el documento.
+          Si la factura se recibió con retraso, puede usarse dentro de los dos períodos tributarios siguientes al de su emisión.
+          Pasado ese plazo se pierde el derecho a crédito fiscal por esa factura.
+          
+          📎 Fuente: Art. 24 DL 825
+          
+          _Respuesta referencial de uso interno, basada en normativa vigente a la fecha de última revisión. No constituye asesoría tributaria ni sustituye el análisis del caso concreto. Ante operaciones específicas, contacta a Impuestos Corporativo._

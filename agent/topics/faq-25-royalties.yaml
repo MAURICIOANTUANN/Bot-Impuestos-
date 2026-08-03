@@ -1,0 +1,26 @@
+name: ¿Cómo tributa el pago de royalties o regalías al exterior?
+schemaSuffix: faq_royalties
+definition: |
+  kind: AdaptiveDialog
+  beginDialog:
+    kind: OnRecognizedIntent
+    id: main
+    intent:
+      triggerQueries:
+        - "¿Cómo tributa el pago de royalties o regalías al exterior?"
+        - "royalties al exterior"
+        - "regalías impuesto adicional"
+        - "pago por uso de marca"
+    actions:
+      - kind: SendActivity
+        id: sendActivity_1
+        activity: |-
+          Las cantidades pagadas por el uso de marcas, patentes, fórmulas y otras prestaciones similares quedan afectas a Impuesto Adicional.
+          La tasa general para marcas y fórmulas es 30%, y 15% para patentes de invención y programas computacionales.
+          La retención se declara y paga en el F50 y debe considerarse el convenio de doble tributación cuando exista.
+          
+          📎 Fuente: Art. 59 N°1 y N°2 LIR
+          
+          ⚠️ Este tema requiere revisión caso a caso. Contacta al equipo tributario antes de decidir.
+          
+          _Respuesta referencial de uso interno, basada en normativa vigente a la fecha de última revisión. No constituye asesoría tributaria ni sustituye el análisis del caso concreto. Ante operaciones específicas, contacta a Impuestos Corporativo._

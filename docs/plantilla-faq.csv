@@ -1,3 +1,112 @@
 id,pregunta,variantes,respuesta_oficial,fuente,dueno,frecuencia_mensual,criticidad,requiere_escalamiento,vigencia_revision,estado
-vencimiento-iva,¿Cuándo vence la declaración mensual de IVA?,¿hasta cuándo declaro el IVA?|fecha límite declaración mensual,"La declaración mensual de IVA vence el día XX de cada mes. Si pagas por internet el plazo se extiende hasta el día YY.",Calendario tributario 2026 - intranet/enlace,María Pérez,25,alta,no,2026-12-31,borrador
-retencion-honorarios,¿Cuál es la tasa de retención por boletas de honorarios?,cuánto se retiene por honorarios|tasa retención honorarios,"La tasa de retención vigente es XX%. La aplica automáticamente el sistema de pagos al registrar la boleta.",Normativa vigente + procedimiento de pagos,Juan Soto,18,alta,si,2026-12-31,borrador
+iva-f29-vencimiento,¿Cuándo vence la declaración de IVA (F29)?,¿hasta cuándo declaro el F29?|fecha límite del formulario 29|¿cuándo se paga el IVA?,"El F29 vence el día 12 del mes siguiente al período tributario.
+Si eres emisor de documentos tributarios electrónicos y declaras y pagas por internet, el plazo se extiende hasta el día 20.
+Si el vencimiento cae en día inhábil, se prorroga al día hábil siguiente.",Art. 64 DL 825; Ley 20.727,Especialista IVA,40,alta,no,2027-01-31,aprobada
+iva-credito-plazo,¿Hasta cuándo puedo usar el crédito fiscal de una factura que llegó atrasada?,factura recibida con retraso crédito fiscal|¿puedo usar el IVA de una factura de meses anteriores?|plazo para usar el crédito fiscal,"El crédito fiscal se usa en el mismo período en que se recibe el documento.
+Si la factura se recibió con retraso, puede usarse dentro de los dos períodos tributarios siguientes al de su emisión.
+Pasado ese plazo se pierde el derecho a crédito fiscal por esa factura.",Art. 24 DL 825,Especialista IVA,35,alta,no,2027-01-31,aprobada
+iva-credito-requisitos,¿Qué requisitos debe cumplir una factura para dar derecho a crédito fiscal?,requisitos del crédito fiscal|¿esta factura da derecho a crédito fiscal?|condiciones para recuperar el IVA,"Debe ser una factura (no boleta), emitida a nombre de la empresa y con su RUT correcto.
+El IVA debe estar recargado separadamente en el documento.
+La compra debe estar relacionada con el giro y destinada a operaciones gravadas.
+El documento debe estar registrado en el Registro de Compras y Ventas del período.",Arts. 23 y 25 DL 825,Especialista IVA,45,alta,no,2027-01-31,aprobada
+iva-no-recuperable,¿Qué compras no dan derecho a crédito fiscal?,IVA no recuperable|¿puedo recuperar el IVA del auto?|compras sin derecho a crédito fiscal,"No dan derecho a crédito fiscal: automóviles, station wagons y similares, y sus combustibles, lubricantes y repuestos, salvo que el giro habitual sea su venta o arriendo.
+Tampoco los bienes o servicios no relacionados con el giro, ni aquellos destinados a operaciones exentas o no gravadas.
+El IVA de gastos rechazados tributariamente sigue la misma suerte del gasto.",Art. 23 N°4 DL 825; Art. 33 N°1 LIR,Especialista IVA,30,alta,no,2027-01-31,aprobada
+iva-acuse-recibo,¿Por qué una factura electrónica no me deja usar el crédito fiscal sin acuse de recibo?,acuse de recibo factura electrónica|¿tengo que dar acuse de recibo?|plazo para reclamar una factura,"Para las facturas electrónicas afectas, el crédito fiscal procede una vez otorgado el acuse de recibo de las mercaderías o servicios.
+El plazo para reclamar el contenido de una factura es de 8 días corridos desde su recepción.
+Transcurrido ese plazo sin reclamo, la factura se entiende irrevocablemente aceptada.",Art. 23 N°7 DL 825; Art. 3 Ley 19.983,Especialista IVA,25,alta,no,2027-01-31,aprobada
+iva-notas-credito,¿En qué plazo se puede emitir una nota de crédito?,plazo nota de crédito|¿puedo anular una factura del mes pasado?|devolución o descuento posterior a la factura,"[BORRADOR - requiere validación del especialista]
+Regla general: las notas de crédito por devoluciones o descuentos deben emitirse dentro de los 3 meses siguientes a la entrega o al pago, según el caso.
+Confirmar el tratamiento interno para anulaciones fuera de plazo y para notas de crédito sobre facturas ya declaradas.",Art. 57 DL 825 (confirmar aplicación al caso),Especialista IVA,20,media,si,2027-01-31,borrador
+iva-servicios,¿Los servicios están afectos a IVA?,¿este servicio lleva IVA?|IVA a los servicios profesionales|¿desde cuándo los servicios pagan IVA?,"Desde el 1 de enero de 2023 los servicios están gravados con IVA por regla general.
+Se mantienen exenciones, entre ellas las prestaciones de salud y educación, y los servicios prestados por sociedades de profesionales que tributan conforme al art. 42 N°2 de la LIR.
+La exención debe verificarse caso a caso: no basta con que el prestador sea una persona natural.",Ley 21.420; Art. 12 letra E DL 825,Especialista IVA,38,alta,no,2027-01-31,aprobada
+iva-remanente,¿Qué pasa con el remanente de crédito fiscal?,"remanente de crédito fiscal|me sobró crédito fiscal, ¿lo pierdo?|¿puedo pedir devolución del remanente?","El remanente no se pierde: se acumula para los períodos siguientes, reajustado por su conversión a UTM.
+Cuando el remanente se origina en la adquisición de bienes del activo fijo, puede solicitarse su devolución anticipada tras dos períodos tributarios consecutivos.
+La devolución del art. 27 bis exige cumplir requisitos formales y queda sujeta a fiscalización.","Arts. 26, 27 y 27 bis DL 825",Especialista IVA,15,media,si,2027-01-31,aprobada
+iva-postergacion,¿Podemos postergar el pago del IVA?,postergación del pago de IVA|¿se puede pagar el IVA después?|prórroga del F29,"[BORRADOR - requiere validación del especialista]
+Existe un mecanismo legal de postergación del pago del IVA por hasta dos meses para contribuyentes que cumplen requisitos de tamaño y de cumplimiento tributario.
+Confirmar si la empresa califica según su nivel de ventas y si tiene deudas o morosidades que la excluyan.",Art. 64 DL 825 (verificar requisitos vigentes),Especialista IVA,8,media,si,2027-01-31,borrador
+rcv-no-incluir,¿Qué significa que un documento quede como 'No incluir' en el Registro de Compras y Ventas?,documentos no incluir RCV|¿por qué una factura no se sumó al crédito fiscal?|registro de compras y ventas no incluir,"[BORRADOR - requiere validación del especialista]
+La marca 'No incluir' excluye el documento del cálculo del crédito fiscal del período.
+Se usa cuando el documento no da derecho a crédito o corresponde a otro período.
+Definir el procedimiento interno: quién marca, con qué criterio y cómo se documenta la decisión.",Instrucciones del SII sobre el RCV (confirmar procedimiento interno),Especialista IVA,18,media,si,2027-01-31,borrador
+ila-tasas,¿Qué tasa de impuesto adicional aplica a las bebidas alcohólicas y analcohólicas (ILA)?,impuesto a las bebidas|tasa ILA|impuesto adicional bebidas azucaradas,"Licores, piscos, whisky y aguardientes: 31,5%.
+Vinos, champañas, chichas y cervezas: 20,5%.
+Bebidas analcohólicas: 10%, que sube a 18% cuando tienen alto contenido de azúcares.
+El impuesto se aplica sobre la misma base del IVA.",Art. 42 DL 825,Especialista IVA,10,media,no,2027-01-31,aprobada
+guias-despacho,¿Qué requisitos tiene la guía de despacho electrónica?,guía de despacho electrónica|¿cuándo se usa guía de despacho?|cambios en guías de despacho,"[BORRADOR - requiere validación del especialista]
+La guía de despacho electrónica respalda el traslado de bienes y, cuando corresponde, difiere la emisión de la factura.
+Hay nuevos requisitos con entrada en vigencia el 1 de noviembre de 2026: confirmar el detalle aplicable y actualizar esta respuesta antes de esa fecha.",Normativa e instrucciones del SII sobre guías de despacho (vigencia 01-11-2026),Especialista IVA,12,alta,si,2026-12-31,borrador
+folios-caf,¿Cómo se solicitan folios o CAF para documentos electrónicos?,solicitar folios|CAF documentos electrónicos|nos quedamos sin folios,"[BORRADOR - requiere validación del especialista]
+Los folios se solicitan al SII mediante el archivo CAF asociado a cada tipo de documento tributario electrónico.
+Definir el procedimiento interno: quién solicita, con qué anticipación y cómo se monitorea el stock disponible para no bloquear la facturación.",Procedimiento interno de emisión de DTE (por definir),Especialista IVA,6,media,si,2027-01-31,borrador
+idpc-tasa,¿Cuál es la tasa del Impuesto de Primera Categoría?,tasa IDPC|¿cuánto es el impuesto a la renta de la empresa?|tasa de primera categoría régimen general,"Régimen general semi integrado (art. 14 letra A): 27%.
+Régimen Pyme Propyme (art. 14 letra D N°3): 25%, sujeto a las rebajas transitorias que hayan estado vigentes en cada año comercial.
+Verifica siempre el régimen en que está la sociedad antes de aplicar la tasa.",Arts. 14 y 20 LIR,Especialista Renta,22,alta,no,2026-12-31,aprobada
+gastos-rechazados,¿Qué es un gasto rechazado y cómo se tributa?,gasto rechazado|gastos no aceptados tributariamente|¿qué pasa si el gasto no es necesario?,"Es el desembolso que no cumple los requisitos del art. 31 y por tanto no rebaja la renta líquida.
+Si beneficia a un propietario, socio o accionista o a personas relacionadas, queda afecto al impuesto único del art. 21, con la sanción que corresponda.
+Si no beneficia a nadie en particular, se agrega a la renta líquida imponible.","Arts. 21, 31 y 33 N°1 LIR",Especialista Renta,20,alta,si,2027-01-31,aprobada
+depreciacion-acelerada,¿Qué es la depreciación acelerada y cuándo se puede usar?,depreciación acelerada|¿puedo depreciar más rápido un activo?|requisitos depreciación acelerada,"Permite depreciar el bien en un tercio de su vida útil normal.
+Aplica a bienes físicos del activo inmovilizado nuevos o importados, cuya vida útil normal sea igual o superior a tres años.
+Solo tiene efecto para el Impuesto de Primera Categoría: la diferencia con la depreciación normal se controla en el registro DDAN.",Art. 31 N°5 LIR,Especialista Activo Fijo,14,media,no,2027-01-31,aprobada
+vida-util,¿Dónde se consulta la vida útil de un activo fijo?,vida útil activo fijo|tabla de vida útil|¿cuántos años deprecio este bien?,"La vida útil se toma de la tabla fijada por el SII para cada tipo de bien.
+Si el bien no está en la tabla, se solicita al SII la fijación de su vida útil o se asimila al bien análogo que corresponda.
+La vida útil determina tanto la depreciación normal como la acelerada.",Resolución Ex. SII N°43 de 2002,Especialista Activo Fijo,12,media,no,2027-01-31,aprobada
+correccion-monetaria,¿Qué partidas se someten a corrección monetaria?,corrección monetaria|revalorización de activos y pasivos|¿cómo se corrige el capital propio?,"Se corrigen el capital propio tributario, los activos y pasivos no monetarios y los aportes y retiros del ejercicio.
+El ajuste busca reflejar el efecto de la inflación en el resultado tributario del período.
+Se aplica al cierre del ejercicio y afecta directamente la renta líquida imponible.",Art. 41 LIR,Especialista Renta,10,media,no,2027-01-31,aprobada
+registros-empresariales,"¿Para qué sirven los registros RAI, DDAN, REX y SAC?",registros empresariales|¿qué es el RAI?|registro de rentas empresariales,"RAI: rentas afectas a impuestos finales pendientes de retiro o distribución.
+DDAN: diferencia entre depreciación acelerada y normal.
+REX: rentas exentas e ingresos no constitutivos de renta.
+SAC: créditos por Impuesto de Primera Categoría acumulados. El orden de imputación de retiros y dividendos sigue estos registros.",Art. 14 letra A N°2 LIR,Especialista Renta,16,alta,no,2027-01-31,aprobada
+perdida-tributaria,¿Cómo se imputa una pérdida tributaria?,pérdida tributaria|¿la pérdida se puede arrastrar?|imputación de pérdidas de ejercicios anteriores,"La pérdida del ejercicio se imputa a las utilidades del mismo ejercicio y, de subsistir, a las de los ejercicios siguientes, sin límite de tiempo.
+La pérdida debe estar debidamente acreditada y determinada conforme a las reglas de la RLI.
+Su arrastre queda sujeto a las limitaciones por cambio de propiedad de la sociedad.",Art. 31 N°3 LIR,Especialista Renta,12,alta,si,2027-01-31,aprobada
+ppua,¿Todavía existe la devolución de PPUA?,PPUA|pago provisional por utilidades absorbidas|¿puedo pedir devolución por utilidades absorbidas?,"[BORRADOR - requiere validación del especialista]
+El pago provisional por utilidades absorbidas fue objeto de una eliminación gradual, por lo que su procedencia depende del año comercial de que se trate.
+Confirmar con el especialista si queda algún saldo aplicable antes de considerarlo en una proyección o en la declaración.","Ley 21.210, normas transitorias (confirmar año aplicable)",Especialista Renta,7,alta,si,2027-01-31,borrador
+ppm-suspension,¿Cuándo se pueden suspender los PPM?,suspensión de PPM|¿puedo dejar de pagar PPM?|pagos provisionales mensuales,"Los PPM son anticipos mensuales del impuesto anual, calculados sobre los ingresos brutos con la tasa que corresponda.
+Pueden suspenderse cuando en el ejercicio se produce una pérdida tributaria, en la forma y por los períodos que establece la ley.
+La suspensión debe respaldarse con el cálculo que la justifica.",Arts. 84 y 90 LIR,Especialista Renta,14,media,si,2027-01-31,aprobada
+adicional-tasas,¿Qué tasa de Impuesto Adicional aplica a un pago al exterior?,tasa impuesto adicional|¿cuánto retengo por un pago al exterior?|retención por servicios del exterior,"Depende del tipo de pago: regalías por marcas y fórmulas 30%; patentes de invención y programas computacionales 15%; asesorías técnicas 15%.
+Las remuneraciones por servicios prestados en el exterior tributan con tasa general 35%.
+Las tasas suben cuando el beneficiario está en un territorio de baja o nula tributación o es una parte relacionada.
+Todo pago al exterior debe revisarse con el equipo tributario antes de cursarse.",Art. 59 LIR,Especialista Impuesto Adicional,28,alta,si,2027-01-31,aprobada
+software-estandar,¿La licencia de un software estándar paga Impuesto Adicional?,software estándar impuesto adicional|¿retengo por licencias de software?|pago de licencia al exterior,"El pago por el uso de programas computacionales estándar está exento de Impuesto Adicional.
+Se entiende por estándar aquel cuyos derechos se transfieren limitados al uso y no a su explotación comercial, reproducción o modificación.
+Si el contrato permite explotar, modificar o comercializar el software, deja de ser estándar y se grava como regalía.",Art. 59 inciso primero LIR; Ley 20.154,Especialista Impuesto Adicional,18,alta,si,2027-01-31,aprobada
+royalties,¿Cómo tributa el pago de royalties o regalías al exterior?,royalties al exterior|regalías impuesto adicional|pago por uso de marca,"Las cantidades pagadas por el uso de marcas, patentes, fórmulas y otras prestaciones similares quedan afectas a Impuesto Adicional.
+La tasa general para marcas y fórmulas es 30%, y 15% para patentes de invención y programas computacionales.
+La retención se declara y paga en el F50 y debe considerarse el convenio de doble tributación cuando exista.",Art. 59 N°1 y N°2 LIR,Especialista Impuesto Adicional,12,alta,si,2027-01-31,aprobada
+intereses-exterior,¿Qué tasa aplica a los intereses pagados al exterior?,intereses al exterior|tasa 4% intereses|préstamo del exterior impuesto adicional,"[BORRADOR - requiere validación del especialista]
+Existe una tasa rebajada de 4% para intereses pagados a bancos e instituciones financieras extranjeras que cumplen los requisitos legales; en los demás casos aplica la tasa general.
+Confirmar el cumplimiento de requisitos y las normas de exceso de endeudamiento antes de aplicar la tasa rebajada.",Art. 59 N°1 LIR (confirmar requisitos y exceso de endeudamiento),Especialista Impuesto Adicional,9,alta,si,2027-01-31,borrador
+convenios-respaldo,¿Qué respaldo se necesita para aplicar un convenio de doble tributación?,convenio de doble tributación|certificado de residencia|¿cómo aplico la tasa del convenio?,"[BORRADOR - requiere validación del especialista]
+Para invocar un convenio se requiere, entre otros antecedentes, el certificado de residencia fiscal del beneficiario vigente y una declaración sobre la ausencia de establecimiento permanente en Chile.
+Definir el listado exacto de documentos exigidos internamente y su plazo de vigencia antes de liberar el pago.",Convenios vigentes e instrucciones del SII (confirmar respaldo exigido),Especialista Impuesto Adicional,11,alta,si,2027-01-31,borrador
+f50-vencimiento,¿Cuándo se declara el F50?,vencimiento F50|¿cuándo se paga el impuesto adicional?|plazo declaración formulario 50,"[BORRADOR - requiere validación del especialista]
+El F50 se declara mensualmente por las retenciones del período.
+Confirmar el día exacto de vencimiento aplicable a la empresa y si aplica alguna extensión por declaración y pago por internet.",Art. 79 LIR (confirmar plazo aplicable),Especialista Impuesto Adicional,10,alta,si,2027-01-31,borrador
+dj-pagos-exterior,¿Qué declaraciones juradas hay que presentar por pagos al exterior?,declaraciones juradas pagos al exterior|DJ por remesas|¿qué DJ presento por servicios del exterior?,"[BORRADOR - requiere validación del especialista]
+Los pagos al exterior generan obligaciones de declaración jurada anual, cuyo formulario depende del tipo de operación y de si existen partes relacionadas.
+Definir el mapa de DJ aplicables a la empresa, su plazo y el responsable de prepararlas.",Resoluciones del SII sobre declaraciones juradas (confirmar DJ aplicables),Especialista Impuesto Adicional,5,alta,si,2027-01-31,borrador
+multas-intereses,¿Qué multas e intereses se aplican si declaramos fuera de plazo?,multa por declarar fuera de plazo|intereses por atraso|¿cuánto cuesta declarar tarde?,"El impuesto adeudado se reajusta por la variación del IPC y devenga un interés penal de 1,5% por cada mes o fracción de mes de atraso.
+Se agrega una multa de 10% sobre el impuesto adeudado, que aumenta 2% por cada mes de retardo con un tope de 30%.
+Tratándose de impuestos sujetos a retención o recargo, la multa aumenta si el atraso se detecta en una fiscalización.",Arts. 53 y 97 N°2 y N°11 Código Tributario,Cumplimiento Tributario,16,alta,no,2027-01-31,aprobada
+prescripcion,¿En qué plazo el SII puede revisar y liquidar impuestos?,prescripción tributaria|¿hasta cuántos años atrás puede revisar el SII?|plazo de fiscalización,"El plazo general de prescripción es de 3 años contados desde el vencimiento del plazo legal para pagar el impuesto.
+Se amplía a 6 años cuando no se presentó declaración estando obligado, o cuando la presentada fuere maliciosamente falsa.
+Por eso la documentación de respaldo debe conservarse considerando el plazo mayor.",Art. 200 Código Tributario,Cumplimiento Tributario,9,media,no,2027-01-31,aprobada
+rectificatorias,¿Cómo se rectifica una declaración ya presentada?,rectificar F29|declaración rectificatoria|me equivoqué en la declaración,"[BORRADOR - requiere validación del especialista]
+Las declaraciones pueden corregirse mediante una rectificatoria, que puede generar diferencias de impuesto con reajustes, intereses y multas.
+Definir el procedimiento interno: quién autoriza una rectificatoria, qué respaldo se exige y cómo se informa a la subgerencia.",Procedimiento interno (por definir) y normas del Código Tributario,Cumplimiento Tributario,13,alta,si,2027-01-31,borrador
+retencion-honorarios,¿Cuánto se retiene por una boleta de honorarios?,retención honorarios|tasa de retención boleta de honorarios|¿cuánto le retengo a un profesional?,"La retención sobre honorarios se encuentra en un aumento gradual establecido por ley, por lo que la tasa cambia cada año comercial.
+Para el año en curso debe aplicarse la tasa vigente publicada por el SII: verifícala antes de cursar el pago, especialmente en enero.
+Cuando la boleta la emite el prestador, la retención la efectúa la empresa pagadora.","Art. 74 N°2 LIR; Ley 21.133 (tasa gradual, verificar año en curso)",Cumplimiento Tributario,24,alta,no,2026-12-31,aprobada
+patente-municipal,¿Cómo se determina la patente municipal?,patente municipal|¿cuánto se paga de patente?|declaración de capital propio municipal,"[BORRADOR - requiere validación del especialista]
+La patente municipal se determina sobre el capital propio tributario declarado, distribuido entre las comunas donde la empresa tiene sucursales, dentro de los rangos que fija la ley.
+Definir quién prepara la declaración, en qué plazo y cómo se coordina con el cierre tributario.",Ley de Rentas Municipales (confirmar aplicación y plazos),Cumplimiento Tributario,6,media,si,2027-01-31,borrador
+escalamiento,Quiero hablar con el equipo de impuestos,necesito asesoría tributaria|mi caso es especial|¿a quién le pregunto esto?|contacto área tributaria,"[BORRADOR - requiere validación del canal y SLA]
+Escribe al buzón del área tributaria; recibirás un acuse automático.
+SLA propuesto: 24 horas hábiles para consultas estándar y 4 horas hábiles cuando hay un pago bloqueado o un vencimiento del mismo día.
+Para agilizar la respuesta indica: tipo de operación, país de la contraparte, fecha límite y si existe una notificación del SII de por medio.",Procedimiento interno de atención (canal y SLA por confirmar),Cumplimiento Tributario,30,alta,si,2027-01-31,borrador

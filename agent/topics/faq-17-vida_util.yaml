@@ -1,0 +1,24 @@
+name: ¿Dónde se consulta la vida útil de un activo fijo?
+schemaSuffix: faq_vida_util
+definition: |
+  kind: AdaptiveDialog
+  beginDialog:
+    kind: OnRecognizedIntent
+    id: main
+    intent:
+      triggerQueries:
+        - "¿Dónde se consulta la vida útil de un activo fijo?"
+        - "vida útil activo fijo"
+        - "tabla de vida útil"
+        - "¿cuántos años deprecio este bien?"
+    actions:
+      - kind: SendActivity
+        id: sendActivity_1
+        activity: |-
+          La vida útil se toma de la tabla fijada por el SII para cada tipo de bien.
+          Si el bien no está en la tabla, se solicita al SII la fijación de su vida útil o se asimila al bien análogo que corresponda.
+          La vida útil determina tanto la depreciación normal como la acelerada.
+          
+          📎 Fuente: Resolución Ex. SII N°43 de 2002
+          
+          _Respuesta referencial de uso interno, basada en normativa vigente a la fecha de última revisión. No constituye asesoría tributaria ni sustituye el análisis del caso concreto. Ante operaciones específicas, contacta a Impuestos Corporativo._

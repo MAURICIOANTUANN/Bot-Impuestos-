@@ -1,0 +1,27 @@
+name: ¿Qué tasa de Impuesto Adicional aplica a un pago al exterior?
+schemaSuffix: faq_adicional_tasas
+definition: |
+  kind: AdaptiveDialog
+  beginDialog:
+    kind: OnRecognizedIntent
+    id: main
+    intent:
+      triggerQueries:
+        - "¿Qué tasa de Impuesto Adicional aplica a un pago al exterior?"
+        - "tasa impuesto adicional"
+        - "¿cuánto retengo por un pago al exterior?"
+        - "retención por servicios del exterior"
+    actions:
+      - kind: SendActivity
+        id: sendActivity_1
+        activity: |-
+          Depende del tipo de pago: regalías por marcas y fórmulas 30%; patentes de invención y programas computacionales 15%; asesorías técnicas 15%.
+          Las remuneraciones por servicios prestados en el exterior tributan con tasa general 35%.
+          Las tasas suben cuando el beneficiario está en un territorio de baja o nula tributación o es una parte relacionada.
+          Todo pago al exterior debe revisarse con el equipo tributario antes de cursarse.
+          
+          📎 Fuente: Art. 59 LIR
+          
+          ⚠️ Este tema requiere revisión caso a caso. Contacta al equipo tributario antes de decidir.
+          
+          _Respuesta referencial de uso interno, basada en normativa vigente a la fecha de última revisión. No constituye asesoría tributaria ni sustituye el análisis del caso concreto. Ante operaciones específicas, contacta a Impuestos Corporativo._

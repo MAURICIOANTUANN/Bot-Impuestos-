@@ -19,12 +19,28 @@ docs/troubleshooting.md  Errores encontrados y resueltos
 docs/plan-b-manual.md    Crear el agente por la interfaz web si el CLI falla
 ```
 
-## Estado
+## Estado — MVP ola 1 (Chile)
 
 Flujo verificado de punta a punta contra un entorno real: el agente se crea,
-recibe los 7 tópicos y se publica desde el CLI. Los tópicos traen las
-categorías típicas de un área tributaria con las respuestas marcadas
-`[COMPLETAR EN LEVANTAMIENTO]` — el contenido real sale de la planilla FAQ.
+recibe los tópicos y se publica desde el CLI.
+
+`docs/plantilla-faq.csv` tiene **35 filas**: 22 `aprobada` (se cargan al
+agente) y 13 `borrador` (no se cargan). Cubre IVA/F29, Renta/RLI, Impuesto
+Adicional/F50 y cumplimiento general.
+
+> ⚠️ **Las respuestas marcadas `aprobada` fueron redactadas a partir de
+> normativa pública (DL 825, LIR, Código Tributario) y del levantamiento,
+> pero AÚN NO cuentan con el visado del especialista tributario.** Ese
+> visado es el paso 10–12 del cronograma y es obligatorio antes de abrir el
+> agente al equipo. Hasta entonces, úsalo como demo, no como fuente oficial.
+
+Las 13 filas en `borrador` son las que dependen de un criterio interno, de
+una fecha del año en curso o de una instrucción por confirmar. No llegan al
+agente hasta que alguien las apruebe explícitamente.
+
+**Alcance deliberado:** solo normativa general y pública. El agente no
+contiene ni accede a sociedades, RUT, montos, proveedores ni casos en
+fiscalización. Sin integraciones a ERP ni SharePoint en esta ola.
 
 ## Flujo de trabajo
 
@@ -59,13 +75,24 @@ python csctl.py publish          # publica el agente
 Si el CLI no logra autenticarse por restricciones del tenant, usa
 [docs/plan-b-manual.md](docs/plan-b-manual.md).
 
-3. **Levantamiento:** sigue [docs/levantamiento.md](docs/levantamiento.md),
-   completa `docs/plantilla-faq.csv` con las respuestas aprobadas y luego:
+3. **Actualizar contenido:** edita `docs/plantilla-faq.csv` (pon `estado`
+   en `aprobada` cuando el especialista valide una fila) y regenera:
 
 ```bash
-python faq_to_topics.py          # CSV → tópicos YAML
-python csctl.py push-topics && python csctl.py publish
+python faq_to_topics.py              # CSV → tópicos YAML (solo filas aprobadas)
+python csctl.py push-topics --prune  # sube y borra los que ya no existen
+python csctl.py publish
 ```
+
+   `--prune` solo elimina tópicos gestionados por este repo; los tópicos de
+   sistema del agente (Saludo, Despedida, Al producirse un error…) no se tocan.
+
+   El **disclaimer legal** vive en `agent/agent.yaml` y se agrega
+   automáticamente al final de cada respuesta: editarlo ahí lo cambia en los
+   22 tópicos a la vez.
+
+   Guía del levantamiento: [docs/levantamiento.md](docs/levantamiento.md).
+   Respuestas del equipo: [docs/levantamiento-respuestas.md](docs/levantamiento-respuestas.md).
 
 4. **Despliegue en Teams:** desde la UI de Copilot Studio
    (Canales → Microsoft Teams) una vez publicado.

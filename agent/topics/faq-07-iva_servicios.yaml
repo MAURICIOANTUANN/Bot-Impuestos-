@@ -1,0 +1,24 @@
+name: ¿Los servicios están afectos a IVA?
+schemaSuffix: faq_iva_servicios
+definition: |
+  kind: AdaptiveDialog
+  beginDialog:
+    kind: OnRecognizedIntent
+    id: main
+    intent:
+      triggerQueries:
+        - "¿Los servicios están afectos a IVA?"
+        - "¿este servicio lleva IVA?"
+        - "IVA a los servicios profesionales"
+        - "¿desde cuándo los servicios pagan IVA?"
+    actions:
+      - kind: SendActivity
+        id: sendActivity_1
+        activity: |-
+          Desde el 1 de enero de 2023 los servicios están gravados con IVA por regla general.
+          Se mantienen exenciones, entre ellas las prestaciones de salud y educación, y los servicios prestados por sociedades de profesionales que tributan conforme al art. 42 N°2 de la LIR.
+          La exención debe verificarse caso a caso: no basta con que el prestador sea una persona natural.
+          
+          📎 Fuente: Ley 21.420; Art. 12 letra E DL 825
+          
+          _Respuesta referencial de uso interno, basada en normativa vigente a la fecha de última revisión. No constituye asesoría tributaria ni sustituye el análisis del caso concreto. Ante operaciones específicas, contacta a Impuestos Corporativo._

@@ -1,0 +1,24 @@
+name: ¿Qué compras no dan derecho a crédito fiscal?
+schemaSuffix: faq_iva_no_recuperable
+definition: |
+  kind: AdaptiveDialog
+  beginDialog:
+    kind: OnRecognizedIntent
+    id: main
+    intent:
+      triggerQueries:
+        - "¿Qué compras no dan derecho a crédito fiscal?"
+        - "IVA no recuperable"
+        - "¿puedo recuperar el IVA del auto?"
+        - "compras sin derecho a crédito fiscal"
+    actions:
+      - kind: SendActivity
+        id: sendActivity_1
+        activity: |-
+          No dan derecho a crédito fiscal: automóviles, station wagons y similares, y sus combustibles, lubricantes y repuestos, salvo que el giro habitual sea su venta o arriendo.
+          Tampoco los bienes o servicios no relacionados con el giro, ni aquellos destinados a operaciones exentas o no gravadas.
+          El IVA de gastos rechazados tributariamente sigue la misma suerte del gasto.
+          
+          📎 Fuente: Art. 23 N°4 DL 825; Art. 33 N°1 LIR
+          
+          _Respuesta referencial de uso interno, basada en normativa vigente a la fecha de última revisión. No constituye asesoría tributaria ni sustituye el análisis del caso concreto. Ante operaciones específicas, contacta a Impuestos Corporativo._

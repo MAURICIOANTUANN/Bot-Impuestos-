@@ -1,0 +1,26 @@
+name: ¿La licencia de un software estándar paga Impuesto Adicional?
+schemaSuffix: faq_software_estandar
+definition: |
+  kind: AdaptiveDialog
+  beginDialog:
+    kind: OnRecognizedIntent
+    id: main
+    intent:
+      triggerQueries:
+        - "¿La licencia de un software estándar paga Impuesto Adicional?"
+        - "software estándar impuesto adicional"
+        - "¿retengo por licencias de software?"
+        - "pago de licencia al exterior"
+    actions:
+      - kind: SendActivity
+        id: sendActivity_1
+        activity: |-
+          El pago por el uso de programas computacionales estándar está exento de Impuesto Adicional.
+          Se entiende por estándar aquel cuyos derechos se transfieren limitados al uso y no a su explotación comercial, reproducción o modificación.
+          Si el contrato permite explotar, modificar o comercializar el software, deja de ser estándar y se grava como regalía.
+          
+          📎 Fuente: Art. 59 inciso primero LIR; Ley 20.154
+          
+          ⚠️ Este tema requiere revisión caso a caso. Contacta al equipo tributario antes de decidir.
+          
+          _Respuesta referencial de uso interno, basada en normativa vigente a la fecha de última revisión. No constituye asesoría tributaria ni sustituye el análisis del caso concreto. Ante operaciones específicas, contacta a Impuestos Corporativo._

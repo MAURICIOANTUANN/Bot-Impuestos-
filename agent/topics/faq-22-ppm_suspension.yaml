@@ -1,0 +1,26 @@
+name: ¿Cuándo se pueden suspender los PPM?
+schemaSuffix: faq_ppm_suspension
+definition: |
+  kind: AdaptiveDialog
+  beginDialog:
+    kind: OnRecognizedIntent
+    id: main
+    intent:
+      triggerQueries:
+        - "¿Cuándo se pueden suspender los PPM?"
+        - "suspensión de PPM"
+        - "¿puedo dejar de pagar PPM?"
+        - "pagos provisionales mensuales"
+    actions:
+      - kind: SendActivity
+        id: sendActivity_1
+        activity: |-
+          Los PPM son anticipos mensuales del impuesto anual, calculados sobre los ingresos brutos con la tasa que corresponda.
+          Pueden suspenderse cuando en el ejercicio se produce una pérdida tributaria, en la forma y por los períodos que establece la ley.
+          La suspensión debe respaldarse con el cálculo que la justifica.
+          
+          📎 Fuente: Arts. 84 y 90 LIR
+          
+          ⚠️ Este tema requiere revisión caso a caso. Contacta al equipo tributario antes de decidir.
+          
+          _Respuesta referencial de uso interno, basada en normativa vigente a la fecha de última revisión. No constituye asesoría tributaria ni sustituye el análisis del caso concreto. Ante operaciones específicas, contacta a Impuestos Corporativo._

@@ -1,0 +1,25 @@
+name: ¿Para qué sirven los registros RAI, DDAN, REX y SAC?
+schemaSuffix: faq_registros_empresariales
+definition: |
+  kind: AdaptiveDialog
+  beginDialog:
+    kind: OnRecognizedIntent
+    id: main
+    intent:
+      triggerQueries:
+        - "¿Para qué sirven los registros RAI, DDAN, REX y SAC?"
+        - "registros empresariales"
+        - "¿qué es el RAI?"
+        - "registro de rentas empresariales"
+    actions:
+      - kind: SendActivity
+        id: sendActivity_1
+        activity: |-
+          RAI: rentas afectas a impuestos finales pendientes de retiro o distribución.
+          DDAN: diferencia entre depreciación acelerada y normal.
+          REX: rentas exentas e ingresos no constitutivos de renta.
+          SAC: créditos por Impuesto de Primera Categoría acumulados. El orden de imputación de retiros y dividendos sigue estos registros.
+          
+          📎 Fuente: Art. 14 letra A N°2 LIR
+          
+          _Respuesta referencial de uso interno, basada en normativa vigente a la fecha de última revisión. No constituye asesoría tributaria ni sustituye el análisis del caso concreto. Ante operaciones específicas, contacta a Impuestos Corporativo._

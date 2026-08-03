@@ -1,0 +1,24 @@
+name: ¿Qué partidas se someten a corrección monetaria?
+schemaSuffix: faq_correccion_monetaria
+definition: |
+  kind: AdaptiveDialog
+  beginDialog:
+    kind: OnRecognizedIntent
+    id: main
+    intent:
+      triggerQueries:
+        - "¿Qué partidas se someten a corrección monetaria?"
+        - "corrección monetaria"
+        - "revalorización de activos y pasivos"
+        - "¿cómo se corrige el capital propio?"
+    actions:
+      - kind: SendActivity
+        id: sendActivity_1
+        activity: |-
+          Se corrigen el capital propio tributario, los activos y pasivos no monetarios y los aportes y retiros del ejercicio.
+          El ajuste busca reflejar el efecto de la inflación en el resultado tributario del período.
+          Se aplica al cierre del ejercicio y afecta directamente la renta líquida imponible.
+          
+          📎 Fuente: Art. 41 LIR
+          
+          _Respuesta referencial de uso interno, basada en normativa vigente a la fecha de última revisión. No constituye asesoría tributaria ni sustituye el análisis del caso concreto. Ante operaciones específicas, contacta a Impuestos Corporativo._

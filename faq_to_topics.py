@@ -14,9 +14,15 @@ import sys
 import unicodedata
 from pathlib import Path
 
+try:
+    import yaml
+except ImportError:
+    sys.exit("Falta PyYAML. Instala con: pip install -r requirements.txt")
+
 REPO_ROOT = Path(__file__).resolve().parent
 DEFAULT_CSV = REPO_ROOT / "docs" / "plantilla-faq.csv"
 TOPICS_DIR = REPO_ROOT / "agent" / "topics"
+AGENT_CONFIG = REPO_ROOT / "agent" / "agent.yaml"
 
 
 def slugify(text: str) -> str:
@@ -41,10 +47,18 @@ def main():
 
     TOPICS_DIR.mkdir(parents=True, exist_ok=True)
     generated = 0
+    omitidas = 0
+
+    # El disclaimer vive en agent.yaml: fuente única para todos los tópicos.
+    disclaimer = ""
+    if AGENT_CONFIG.exists():
+        disclaimer = (yaml.safe_load(AGENT_CONFIG.read_text(encoding="utf-8"))
+                      .get("disclaimer", "") or "").strip()
 
     with csv_path.open(newline="", encoding="utf-8-sig") as fh:
         for i, row in enumerate(csv.DictReader(fh), start=1):
             if row.get("estado", "").strip().lower() != "aprobada":
+                omitidas += 1
                 continue
             pregunta = row["pregunta"].strip()
             variantes = [pregunta] + [v for v in row.get("variantes", "").split("|") if v.strip()]
@@ -56,7 +70,10 @@ def main():
             if fuente:
                 cuerpo += f"\n\n📎 Fuente: {fuente}"
             if escala:
-                cuerpo += "\n\n⚠️ Para casos específicos, contacta al equipo tributario por el canal oficial."
+                cuerpo += ("\n\n⚠️ Este tema requiere revisión caso a caso. "
+                           "Contacta al equipo tributario antes de decidir.")
+            if disclaimer:
+                cuerpo += f"\n\n_{disclaimer}_"
 
             slug = slugify(row.get("id") or pregunta)
             topic_yaml = f"""name: {pregunta.replace(':', ' -')}
@@ -83,7 +100,8 @@ definition: |
     if generated == 0:
         print("Ninguna fila con estado 'aprobada'. Revisa la columna 'estado' del CSV.")
     else:
-        print(f"\n{generated} tópico(s) generados. Súbelos con: python csctl.py push-topics")
+        print(f"\n{generated} tópico(s) generados, {omitidas} fila(s) en borrador omitidas.")
+        print("Súbelos con: python csctl.py push-topics --prune")
 
 
 if __name__ == "__main__":

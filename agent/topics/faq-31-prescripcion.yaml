@@ -1,0 +1,24 @@
+name: ¿En qué plazo el SII puede revisar y liquidar impuestos?
+schemaSuffix: faq_prescripcion
+definition: |
+  kind: AdaptiveDialog
+  beginDialog:
+    kind: OnRecognizedIntent
+    id: main
+    intent:
+      triggerQueries:
+        - "¿En qué plazo el SII puede revisar y liquidar impuestos?"
+        - "prescripción tributaria"
+        - "¿hasta cuántos años atrás puede revisar el SII?"
+        - "plazo de fiscalización"
+    actions:
+      - kind: SendActivity
+        id: sendActivity_1
+        activity: |-
+          El plazo general de prescripción es de 3 años contados desde el vencimiento del plazo legal para pagar el impuesto.
+          Se amplía a 6 años cuando no se presentó declaración estando obligado, o cuando la presentada fuere maliciosamente falsa.
+          Por eso la documentación de respaldo debe conservarse considerando el plazo mayor.
+          
+          📎 Fuente: Art. 200 Código Tributario
+          
+          _Respuesta referencial de uso interno, basada en normativa vigente a la fecha de última revisión. No constituye asesoría tributaria ni sustituye el análisis del caso concreto. Ante operaciones específicas, contacta a Impuestos Corporativo._

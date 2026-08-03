@@ -1,0 +1,24 @@
+name: ¿Cuándo vence la declaración de IVA (F29)?
+schemaSuffix: faq_iva_f29_vencimiento
+definition: |
+  kind: AdaptiveDialog
+  beginDialog:
+    kind: OnRecognizedIntent
+    id: main
+    intent:
+      triggerQueries:
+        - "¿Cuándo vence la declaración de IVA (F29)?"
+        - "¿hasta cuándo declaro el F29?"
+        - "fecha límite del formulario 29"
+        - "¿cuándo se paga el IVA?"
+    actions:
+      - kind: SendActivity
+        id: sendActivity_1
+        activity: |-
+          El F29 vence el día 12 del mes siguiente al período tributario.
+          Si eres emisor de documentos tributarios electrónicos y declaras y pagas por internet, el plazo se extiende hasta el día 20.
+          Si el vencimiento cae en día inhábil, se prorroga al día hábil siguiente.
+          
+          📎 Fuente: Art. 64 DL 825; Ley 20.727
+          
+          _Respuesta referencial de uso interno, basada en normativa vigente a la fecha de última revisión. No constituye asesoría tributaria ni sustituye el análisis del caso concreto. Ante operaciones específicas, contacta a Impuestos Corporativo._

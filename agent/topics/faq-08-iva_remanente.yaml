@@ -1,0 +1,26 @@
+name: ¿Qué pasa con el remanente de crédito fiscal?
+schemaSuffix: faq_iva_remanente
+definition: |
+  kind: AdaptiveDialog
+  beginDialog:
+    kind: OnRecognizedIntent
+    id: main
+    intent:
+      triggerQueries:
+        - "¿Qué pasa con el remanente de crédito fiscal?"
+        - "remanente de crédito fiscal"
+        - "me sobró crédito fiscal, ¿lo pierdo?"
+        - "¿puedo pedir devolución del remanente?"
+    actions:
+      - kind: SendActivity
+        id: sendActivity_1
+        activity: |-
+          El remanente no se pierde: se acumula para los períodos siguientes, reajustado por su conversión a UTM.
+          Cuando el remanente se origina en la adquisición de bienes del activo fijo, puede solicitarse su devolución anticipada tras dos períodos tributarios consecutivos.
+          La devolución del art. 27 bis exige cumplir requisitos formales y queda sujeta a fiscalización.
+          
+          📎 Fuente: Arts. 26, 27 y 27 bis DL 825
+          
+          ⚠️ Este tema requiere revisión caso a caso. Contacta al equipo tributario antes de decidir.
+          
+          _Respuesta referencial de uso interno, basada en normativa vigente a la fecha de última revisión. No constituye asesoría tributaria ni sustituye el análisis del caso concreto. Ante operaciones específicas, contacta a Impuestos Corporativo._

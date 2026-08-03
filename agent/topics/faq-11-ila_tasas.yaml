@@ -1,0 +1,25 @@
+name: ¿Qué tasa de impuesto adicional aplica a las bebidas alcohólicas y analcohólicas (ILA)?
+schemaSuffix: faq_ila_tasas
+definition: |
+  kind: AdaptiveDialog
+  beginDialog:
+    kind: OnRecognizedIntent
+    id: main
+    intent:
+      triggerQueries:
+        - "¿Qué tasa de impuesto adicional aplica a las bebidas alcohólicas y analcohólicas (ILA)?"
+        - "impuesto a las bebidas"
+        - "tasa ILA"
+        - "impuesto adicional bebidas azucaradas"
+    actions:
+      - kind: SendActivity
+        id: sendActivity_1
+        activity: |-
+          Licores, piscos, whisky y aguardientes: 31,5%.
+          Vinos, champañas, chichas y cervezas: 20,5%.
+          Bebidas analcohólicas: 10%, que sube a 18% cuando tienen alto contenido de azúcares.
+          El impuesto se aplica sobre la misma base del IVA.
+          
+          📎 Fuente: Art. 42 DL 825
+          
+          _Respuesta referencial de uso interno, basada en normativa vigente a la fecha de última revisión. No constituye asesoría tributaria ni sustituye el análisis del caso concreto. Ante operaciones específicas, contacta a Impuestos Corporativo._

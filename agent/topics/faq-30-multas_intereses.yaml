@@ -1,0 +1,24 @@
+name: ¿Qué multas e intereses se aplican si declaramos fuera de plazo?
+schemaSuffix: faq_multas_intereses
+definition: |
+  kind: AdaptiveDialog
+  beginDialog:
+    kind: OnRecognizedIntent
+    id: main
+    intent:
+      triggerQueries:
+        - "¿Qué multas e intereses se aplican si declaramos fuera de plazo?"
+        - "multa por declarar fuera de plazo"
+        - "intereses por atraso"
+        - "¿cuánto cuesta declarar tarde?"
+    actions:
+      - kind: SendActivity
+        id: sendActivity_1
+        activity: |-
+          El impuesto adeudado se reajusta por la variación del IPC y devenga un interés penal de 1,5% por cada mes o fracción de mes de atraso.
+          Se agrega una multa de 10% sobre el impuesto adeudado, que aumenta 2% por cada mes de retardo con un tope de 30%.
+          Tratándose de impuestos sujetos a retención o recargo, la multa aumenta si el atraso se detecta en una fiscalización.
+          
+          📎 Fuente: Arts. 53 y 97 N°2 y N°11 Código Tributario
+          
+          _Respuesta referencial de uso interno, basada en normativa vigente a la fecha de última revisión. No constituye asesoría tributaria ni sustituye el análisis del caso concreto. Ante operaciones específicas, contacta a Impuestos Corporativo._

@@ -1,0 +1,24 @@
+name: ¿Cuánto se retiene por una boleta de honorarios?
+schemaSuffix: faq_retencion_honorarios
+definition: |
+  kind: AdaptiveDialog
+  beginDialog:
+    kind: OnRecognizedIntent
+    id: main
+    intent:
+      triggerQueries:
+        - "¿Cuánto se retiene por una boleta de honorarios?"
+        - "retención honorarios"
+        - "tasa de retención boleta de honorarios"
+        - "¿cuánto le retengo a un profesional?"
+    actions:
+      - kind: SendActivity
+        id: sendActivity_1
+        activity: |-
+          La retención sobre honorarios se encuentra en un aumento gradual establecido por ley, por lo que la tasa cambia cada año comercial.
+          Para el año en curso debe aplicarse la tasa vigente publicada por el SII: verifícala antes de cursar el pago, especialmente en enero.
+          Cuando la boleta la emite el prestador, la retención la efectúa la empresa pagadora.
+          
+          📎 Fuente: Art. 74 N°2 LIR; Ley 21.133 (tasa gradual, verificar año en curso)
+          
+          _Respuesta referencial de uso interno, basada en normativa vigente a la fecha de última revisión. No constituye asesoría tributaria ni sustituye el análisis del caso concreto. Ante operaciones específicas, contacta a Impuestos Corporativo._

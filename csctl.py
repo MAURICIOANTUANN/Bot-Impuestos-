@@ -272,6 +272,7 @@ def cmd_push_topics(args):
 
     navprop = _parent_bot_navprop(cfg)
     prefix = agent["schemaName"].split("_")[0]
+    locales = set()
     for f in files:
         topic = yaml.safe_load(f.read_text(encoding="utf-8"))
         schema_name = f"{prefix}_topic_{topic['schemaSuffix']}"
@@ -291,6 +292,19 @@ def cmd_push_topics(args):
             payload[f"{navprop}@odata.bind"] = f"/bots({bot_id})"
             api_call(cfg, "POST", "/botcomponents", payload)
             print(f"Creado: {topic['name']}")
+        locales.add(schema_name)
+
+    if args.prune:
+        # Solo toca los componentes que gestiona este repo ({prefix}_topic_*).
+        # Los tópicos de sistema usan otro patrón y nunca se borran.
+        q = (f"/botcomponents?$select=botcomponentid,name,schemaname"
+             f"&$filter=_parentbotid_value eq {bot_id} and componenttype eq {COMPONENT_TYPE_TOPIC}")
+        for r in api_call(cfg, "GET", q).json().get("value", []):
+            sn = r.get("schemaname") or ""
+            if sn.startswith(f"{prefix}_topic_") and sn not in locales:
+                api_call(cfg, "DELETE", f"/botcomponents({r['botcomponentid']})")
+                print(f"Eliminado (ya no está en el repo): {r['name']}")
+
     print("Tópicos sincronizados. Ejecuta: python csctl.py publish")
 
 
@@ -369,6 +383,9 @@ def main():
 
     sp = sub.add_parser("push-topics", help="Crear/actualizar tópicos desde agent/topics/")
     sp.add_argument("--bot-id", help="Bot id si no usaste create-agent")
+    sp.add_argument("--prune", action="store_true",
+                    help="Eliminar del agente los tópicos gestionados por el repo "
+                         "que ya no existen localmente (no toca los de sistema)")
     sp.set_defaults(func=cmd_push_topics)
 
     sp = sub.add_parser("list-topics", help="Ver los componentes de un agente (solo lectura)")

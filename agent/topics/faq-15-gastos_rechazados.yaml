@@ -1,0 +1,26 @@
+name: ¿Qué es un gasto rechazado y cómo se tributa?
+schemaSuffix: faq_gastos_rechazados
+definition: |
+  kind: AdaptiveDialog
+  beginDialog:
+    kind: OnRecognizedIntent
+    id: main
+    intent:
+      triggerQueries:
+        - "¿Qué es un gasto rechazado y cómo se tributa?"
+        - "gasto rechazado"
+        - "gastos no aceptados tributariamente"
+        - "¿qué pasa si el gasto no es necesario?"
+    actions:
+      - kind: SendActivity
+        id: sendActivity_1
+        activity: |-
+          Es el desembolso que no cumple los requisitos del art. 31 y por tanto no rebaja la renta líquida.
+          Si beneficia a un propietario, socio o accionista o a personas relacionadas, queda afecto al impuesto único del art. 21, con la sanción que corresponda.
+          Si no beneficia a nadie en particular, se agrega a la renta líquida imponible.
+          
+          📎 Fuente: Arts. 21, 31 y 33 N°1 LIR
+          
+          ⚠️ Este tema requiere revisión caso a caso. Contacta al equipo tributario antes de decidir.
+          
+          _Respuesta referencial de uso interno, basada en normativa vigente a la fecha de última revisión. No constituye asesoría tributaria ni sustituye el análisis del caso concreto. Ante operaciones específicas, contacta a Impuestos Corporativo._

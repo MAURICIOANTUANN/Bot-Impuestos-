@@ -1,0 +1,24 @@
+name: ¿Qué es la depreciación acelerada y cuándo se puede usar?
+schemaSuffix: faq_depreciacion_acelerada
+definition: |
+  kind: AdaptiveDialog
+  beginDialog:
+    kind: OnRecognizedIntent
+    id: main
+    intent:
+      triggerQueries:
+        - "¿Qué es la depreciación acelerada y cuándo se puede usar?"
+        - "depreciación acelerada"
+        - "¿puedo depreciar más rápido un activo?"
+        - "requisitos depreciación acelerada"
+    actions:
+      - kind: SendActivity
+        id: sendActivity_1
+        activity: |-
+          Permite depreciar el bien en un tercio de su vida útil normal.
+          Aplica a bienes físicos del activo inmovilizado nuevos o importados, cuya vida útil normal sea igual o superior a tres años.
+          Solo tiene efecto para el Impuesto de Primera Categoría: la diferencia con la depreciación normal se controla en el registro DDAN.
+          
+          📎 Fuente: Art. 31 N°5 LIR
+          
+          _Respuesta referencial de uso interno, basada en normativa vigente a la fecha de última revisión. No constituye asesoría tributaria ni sustituye el análisis del caso concreto. Ante operaciones específicas, contacta a Impuestos Corporativo._
