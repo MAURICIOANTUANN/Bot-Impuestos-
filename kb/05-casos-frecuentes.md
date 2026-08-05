@@ -128,3 +128,79 @@ Si el prestador emite **factura**, se trata de un servicio que puede estar
 afecto a IVA: aplica el criterio general de IVA a los servicios.
 
 **Norma de respaldo:** art. 74 N°2 LIR; Ley 21.420.
+
+---
+
+# Bloque retail
+
+Casos propios del giro retail. **Todos requieren validación del especialista
+antes de considerarse criterio oficial**: el agente debe entregar el marco
+general y derivar mientras no estén aprobados.
+
+## Mermas y bajas de inventario
+
+**Criterio general.** Las mermas normales del giro, debidamente registradas y
+justificadas, tienen un tratamiento distinto a los faltantes sin
+justificación, que pueden quedar gravados con IVA. La clave es la
+**documentación oportuna** del hecho.
+
+El agente explica esa distinción, subraya la importancia del respaldo
+documental y deriva para el caso concreto.
+
+**Norma de respaldo:** art. 8 DL 825.
+
+## Promociones: 2x1, descuentos y productos de regalo
+
+**Criterio general.** Un descuento aplicado en la misma boleta o factura
+reduce la base imponible. En cambio, entregar un producto adicional sin
+cobro puede constituir una entrega gratuita con fin promocional, que es un
+hecho gravado especial.
+
+La diferencia entre "descuento" y "regalo" cambia el tratamiento, y depende
+de cómo se documente la operación. El agente advierte esto y deriva.
+
+**Norma de respaldo:** arts. 8 y 15 DL 825.
+
+## Gift cards y tarjetas de regalo
+
+**Criterio general.** Lo relevante es **cuándo se devenga** el impuesto: al
+vender la tarjeta o al canjearla por productos. El tratamiento depende de las
+condiciones de la tarjeta.
+
+Tema pendiente de validación: el agente debe derivar.
+
+## Devoluciones de clientes
+
+**Criterio general.** Corresponde emitir **nota de crédito** que rebaje la
+boleta o factura original, dentro del plazo legal. En retail el volumen es
+alto, por lo que el procedimiento interno debe estar definido.
+
+**Norma de respaldo:** art. 57 DL 825.
+
+## Venta con despacho a domicilio
+
+**Criterio general.** La venta se documenta con boleta o factura según el
+adquirente, y el **traslado** se respalda con guía de despacho. Que el
+despacho lo haga un tercero no cambia quién debe emitir el documento de venta.
+
+## Traslados entre tiendas y centros de distribución
+
+**Criterio general.** No hay cambio de dueño: corresponde **guía de despacho**
+por traslado que no constituye venta. Aplica el mismo criterio que el
+traslado entre bodegas.
+
+## Ventas por canal digital y marketplaces
+
+**Criterio general.** La venta directa al consumidor por canal propio sigue
+las reglas generales. Cuando interviene un marketplace, hay que determinar
+**quién es el vendedor frente al consumidor**, lo que cambia quién emite el
+documento.
+
+Tema pendiente de validación: el agente deriva.
+
+## Liquidación de mercadería y baja de obsoletos
+
+**Criterio general.** Vender bajo el costo no es por sí solo un problema
+tributario, pero la baja de inventario obsoleto requiere respaldo documental
+para no ser tratada como faltante. El agente explica la exigencia de
+respaldo y deriva.

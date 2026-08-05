@@ -51,7 +51,65 @@ Cómo verificarlo: Centro de administración de Power Platform → el entorno �
 configuración de características de IA generativa. Si aparece bloqueado o
 pide consentimiento del administrador, ese es el bloqueo.
 
-## 5. ¿Publicaste después de cambiar la configuración?
+## 5. ¿Existe el tópico "Aumento conversacional"?
+
+**Esta fue la causa real en este proyecto.**
+
+Las respuestas generativas sobre el conocimiento no las ejecuta la
+configuración por sí sola: las ejecuta un tópico de sistema llamado
+**Aumento conversacional** (*Conversational boosting*). Si ese tópico no
+existe, el agente puede tener la orquestación en "Generativa" y el
+conocimiento en estado "Listo", y aun así **nada consulta esa base**: toda
+consulta sin tópico coincidente cae al Fallback.
+
+Un agente creado desde la **Web API** no recibe ese tópico. La interfaz de
+Copilot Studio sí lo provisiona al crear un agente.
+
+Cómo verificarlo:
+
+```powershell
+python csctl.py list-topics
+```
+
+Si en la lista aparecen "Saludo", "Despedida", "Alternativa", "Lección 1/2/3"
+pero **no** aparece "Aumento conversacional", ese es el problema.
+
+### Solución A — recrear el agente desde la interfaz (recomendada)
+
+1. En https://copilotstudio.microsoft.com, **Crear → Nuevo agente**, con el
+   mismo nombre e idioma que `agent/agent.yaml`.
+2. Copia el `botid` nuevo desde la URL o con `python csctl.py list-agents`.
+3. Carga el contenido con el CLI apuntando al agente nuevo:
+
+```powershell
+python csctl.py push-topics --bot-id <NUEVO_BOTID>
+python csctl.py publish --bot-id <NUEVO_BOTID>
+```
+
+4. Vuelve a subir los archivos de `kb/docx/` como conocimiento y activa la
+   orquestación generativa.
+
+El agente creado por la interfaz trae el juego completo de tópicos de
+sistema. El CLI sigue sirviendo para todo lo demás: cargar contenido,
+versionarlo y publicar.
+
+### Solución B — agregar el nodo generativo al Fallback
+
+Si prefieres no recrear el agente, se puede editar el tópico **Alternativa
+(Fallback)** y agregarle un nodo de **respuestas generativas** que consulte
+las fuentes de conocimiento. Se hace desde el editor de tópicos, agregando
+un nodo de tipo *Crear respuestas generativas*.
+
+Para prepararlo desde el repo, primero exporta el tópico actual:
+
+```powershell
+python csctl.py list-topics --dump
+```
+
+Eso deja el YAML de cada tópico en `dump/<botid>/`. El archivo
+`...topic.Fallback.yaml` es el que hay que modificar.
+
+## 6. ¿Publicaste después de cambiar la configuración?
 
 El panel de pruebas usa la versión publicada. Tras cualquier cambio:
 

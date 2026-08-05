@@ -32,7 +32,7 @@ Los tópicos siguen siendo útiles, pero solo para lo que debe ser
 
 ## Paso 2 — Cargar la base de conocimiento
 
-Los siete archivos de `kb/` son la base del agente. Genéralos con:
+Los ocho archivos de `kb/` son la base del agente. Genéralos con:
 
 ```powershell
 python build_kb.py
@@ -50,8 +50,9 @@ y sube:
 | `kb/04-documentos-tributarios.md` | Qué documento emitir en cada operación y por qué |
 | `kb/05-casos-frecuentes.md` | Casos reales resueltos, como ejemplos de razonamiento |
 | `kb/06-lenguaje-del-negocio.md` | Traduce cómo habla la gente del negocio al concepto tributario |
+| `kb/07-calificadores.md` | Árboles de decisión: 3-5 preguntas cerradas → determinación |
 
-`00`, `01` y `03` se generan desde la planilla. `02`, `04`, `05` y `06` se
+`00`, `01` y `03` se generan desde la planilla. `02`, `04`, `05`, `06` y `07` se
 mantienen a mano y son los que dan **cobertura para preguntas abiertas**: sin
 ellos el agente solo sabe responder las 22 preguntas de la FAQ.
 

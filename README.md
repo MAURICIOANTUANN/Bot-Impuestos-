@@ -17,6 +17,7 @@ docs/levantamiento.md    Guía completa del levantamiento con el equipo
 docs/plantilla-faq.csv   Planilla para capturar las FAQ y respuestas oficiales
 docs/conocimiento.md     Cómo pasar a respuestas generativas y conectar el SII
 docs/diagnostico-generativo.md  Si el bot responde "no sé cómo ayudarle"
+docs/benchmark-asistentes-tributarios.md  Qué hacen otros asistentes y qué copiar
 docs/configuracion-acceso.md  Cómo conectarse (sin licencia de Azure)
 docs/acceso-condicional.md    Si el login lo bloquea una política de TI
 docs/troubleshooting.md  Errores encontrados y resueltos
