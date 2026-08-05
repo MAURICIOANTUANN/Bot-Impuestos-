@@ -1,0 +1,50 @@
+# Tópico determinista: responde "¿qué puedes hacer?" incluso sin generativo.
+# No se genera desde la FAQ y sobrevive a build/prune.
+name: Qué puede responder el agente
+schemaSuffix: capacidades
+definition: |
+  kind: AdaptiveDialog
+  beginDialog:
+    kind: OnRecognizedIntent
+    id: main
+    intent:
+      triggerQueries:
+        - "¿en qué me puedes ayudar?"
+        - "¿qué puedes responder?"
+        - "¿qué sabes hacer?"
+        - "¿cuáles son tus temas?"
+        - "¿qué consultas atiendes?"
+        - "ayuda"
+        - "opciones"
+        - "¿cuál es tu alcance?"
+    actions:
+      - kind: SendActivity
+        id: sendActivity_capacidades
+        activity: |-
+          Puedo ayudarte con consultas tributarias generales de Chile:
+
+          **IVA y F29** — vencimientos, crédito fiscal y sus requisitos, IVA
+          no recuperable, acuse de recibo, remanente, IVA a los servicios.
+
+          **Renta y RLI** — tasa de Primera Categoría, gastos rechazados,
+          depreciación, corrección monetaria, registros empresariales,
+          pérdida tributaria, PPM.
+
+          **Impuesto Adicional y F50** — tasas por tipo de pago, software
+          estándar, royalties.
+
+          **Cumplimiento** — multas e intereses, prescripción, retención de
+          honorarios.
+
+          **Documentos tributarios** — qué emitir en cada operación: factura,
+          boleta, guía de despacho, notas de crédito y débito.
+
+          También puedo revisar si una factura que me describas cumple los
+          requisitos para dar derecho a crédito fiscal.
+
+          Describe tu situación con tus propias palabras; si me falta algún
+          dato, te lo pregunto.
+
+          _No resuelvo casos con datos reales, pagos al exterior, partes
+          relacionadas ni fiscalizaciones: en esos casos te derivo al equipo
+          de Impuestos Corporativo._

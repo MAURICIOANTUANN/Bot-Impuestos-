@@ -43,9 +43,20 @@ y sube:
 
 | Archivo | Qué aporta |
 |---|---|
+| `kb/00-capacidades.md` | Qué puede responder, para contestar "¿en qué me ayudas?" |
 | `kb/01-criterios-tributarios.md` | Los 22 criterios aprobados, con su norma de respaldo |
 | `kb/02-checklist-factura.md` | Reglas para evaluar una factura descrita por el usuario |
 | `kb/03-alcance-y-derivacion.md` | Qué responde, qué deriva, y los temas sin criterio aprobado |
+| `kb/04-documentos-tributarios.md` | Qué documento emitir en cada operación y por qué |
+| `kb/05-casos-frecuentes.md` | Casos reales resueltos, como ejemplos de razonamiento |
+
+Los tres primeros y `03` se generan desde la planilla; `02`, `04` y `05` se
+mantienen a mano y son los que dan **cobertura para preguntas abiertas**: sin
+ellos el agente solo sabe responder las 22 preguntas de la FAQ.
+
+> Si el agente responde "Lo siento, no sé muy bien cómo ayudarle", la causa
+> casi siempre es de configuración, no de contenido. Diagnóstico en
+> [diagnostico-generativo.md](diagnostico-generativo.md).
 
 > Copilot Studio acepta archivos de conocimiento en formatos de documento
 > habituales. Si el `.md` no es aceptado en tu entorno, conviértelos a PDF o

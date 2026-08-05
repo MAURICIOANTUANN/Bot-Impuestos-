@@ -87,6 +87,65 @@ def build_faq(rows, disclaimer):
     return "\n".join(out)
 
 
+def build_capacidades(rows_aprobadas):
+    """Documento que responde '¿qué puedes responder?' sin quedar desactualizado."""
+    out = [
+        "# Qué puede responder este agente",
+        "",
+        "Cuando el usuario pregunte qué sabe hacer, en qué puede ayudar, cuáles",
+        "son sus temas o cuál es su alcance, responde con un resumen de esta",
+        "lista, agrupado por materia y en lenguaje simple. No la recites",
+        "completa: da los bloques y ofrece profundizar.",
+        "",
+        "## Materias cubiertas",
+        "",
+    ]
+    por_bloque = {}
+    for r in rows_aprobadas:
+        por_bloque.setdefault(r["dueno"], []).append(r["pregunta"])
+
+    for dueno, titulo in BLOQUES.items():
+        preguntas = por_bloque.get(dueno, [])
+        if not preguntas:
+            continue
+        out.append(f"### {titulo}")
+        out.append("")
+        for p in preguntas:
+            out.append(f"- {p}")
+        out.append("")
+
+    out += [
+        "### Además",
+        "",
+        "- Qué documento tributario corresponde emitir en una operación "
+        "(factura, boleta, guía de despacho, notas de crédito y débito).",
+        "- Revisar si una factura descrita por el usuario cumple los requisitos "
+        "formales y da derecho a crédito fiscal.",
+        "- Orientar sobre casos frecuentes de la operación: traslados de "
+        "mercadería, devoluciones, faltantes de inventario, compras sin factura.",
+        "",
+        "## Qué NO puede hacer",
+        "",
+        "- Calcular o validar montos reales de una operación.",
+        "- Resolver casos con datos de sociedades, RUT, proveedores o contratos.",
+        "- Pronunciarse sobre pagos al exterior, partes relacionadas, precios de "
+        "transferencia, planificación tributaria o reorganizaciones societarias.",
+        "- Atender fiscalizaciones, citaciones o notificaciones del SII.",
+        "- Interpretar normas sin un criterio aprobado que lo respalde.",
+        "",
+        "En todos esos casos entrega el marco general que sí conoce y deriva al",
+        "equipo de Impuestos Corporativo.",
+        "",
+        "## Cómo pedirle las cosas",
+        "",
+        "No hace falta usar palabras exactas: describe tu situación con tus",
+        "propias palabras y el agente identificará qué criterios aplican. Si le",
+        "falta un dato para responder bien, te lo va a preguntar.",
+        "",
+    ]
+    return "\n".join(out)
+
+
 def build_alcance(agent, rows_borrador):
     """Documento de gobierno: qué responde el agente y qué deriva siempre."""
     out = [
@@ -155,15 +214,23 @@ def main():
     borradores = [r for r in todas if r["estado"].strip().lower() != "aprobada"]
 
     KB_DIR.mkdir(exist_ok=True)
+    (KB_DIR / "00-capacidades.md").write_text(
+        build_capacidades(aprobadas), encoding="utf-8")
     (KB_DIR / "01-criterios-tributarios.md").write_text(
         build_faq(aprobadas, disclaimer), encoding="utf-8")
     (KB_DIR / "03-alcance-y-derivacion.md").write_text(
         build_alcance(agent, borradores), encoding="utf-8")
 
-    print(f"kb/01-criterios-tributarios.md  ({len(aprobadas)} criterios aprobados)")
-    print(f"kb/03-alcance-y-derivacion.md   ({len(borradores)} temas marcados como no aprobados)")
-    print("kb/02-checklist-factura.md      (mantenido a mano)")
-    print("\nCarga estos archivos como fuente de conocimiento en Copilot Studio.")
+    print("Generados desde la planilla:")
+    print(f"  kb/00-capacidades.md            (qué puede responder el agente)")
+    print(f"  kb/01-criterios-tributarios.md  ({len(aprobadas)} criterios aprobados)")
+    print(f"  kb/03-alcance-y-derivacion.md   ({len(borradores)} temas sin criterio validado)")
+    print("Mantenidos a mano:")
+    for nombre in ("02-checklist-factura.md", "04-documentos-tributarios.md",
+                   "05-casos-frecuentes.md"):
+        estado = "ok" if (KB_DIR / nombre).exists() else "FALTA"
+        print(f"  kb/{nombre}  [{estado}]")
+    print("\nCarga los 6 archivos como fuente de conocimiento en Copilot Studio.")
     print("Ver docs/conocimiento.md")
 
 
