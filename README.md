@@ -119,10 +119,10 @@ python csctl.py publish
 
 ## Notas importantes
 
-- Los tópicos incluidos en `agent/topics/` traen las **categorías típicas**
-  de un área tributaria (vencimientos, facturas, retenciones, IVA, gastos,
-  certificados, escalamiento) con respuestas marcadas `[COMPLETAR EN
-  LEVANTAMIENTO]` — el contenido real sale de la planilla FAQ.
+- `agent/topics/` contiene dos tópicos deterministas escritos a mano
+  (`00-derivacion`, `01-capacidades`) que se mantienen en ambos modos, más
+  los `faq-*.yaml` generados desde la planilla por `faq_to_topics.py`.
+  Regenerar la FAQ nunca pisa los dos primeros.
 - `.csctl/` guarda tokens y configuración local; está en `.gitignore` y
   nunca debe subirse.
 - La API de Dataverse para bots (`bots` / `botcomponents` / `PvaPublish`)
