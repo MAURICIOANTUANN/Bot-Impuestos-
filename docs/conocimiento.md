@@ -32,7 +32,7 @@ Los tópicos siguen siendo útiles, pero solo para lo que debe ser
 
 ## Paso 2 — Cargar la base de conocimiento
 
-Los tres archivos de `kb/` son la base del agente. Genera los actualizados con:
+Los siete archivos de `kb/` son la base del agente. Genéralos con:
 
 ```powershell
 python build_kb.py
@@ -49,8 +49,9 @@ y sube:
 | `kb/03-alcance-y-derivacion.md` | Qué responde, qué deriva, y los temas sin criterio aprobado |
 | `kb/04-documentos-tributarios.md` | Qué documento emitir en cada operación y por qué |
 | `kb/05-casos-frecuentes.md` | Casos reales resueltos, como ejemplos de razonamiento |
+| `kb/06-lenguaje-del-negocio.md` | Traduce cómo habla la gente del negocio al concepto tributario |
 
-Los tres primeros y `03` se generan desde la planilla; `02`, `04` y `05` se
+`00`, `01` y `03` se generan desde la planilla. `02`, `04`, `05` y `06` se
 mantienen a mano y son los que dan **cobertura para preguntas abiertas**: sin
 ellos el agente solo sabe responder las 22 preguntas de la FAQ.
 
@@ -58,9 +59,11 @@ ellos el agente solo sabe responder las 22 preguntas de la FAQ.
 > casi siempre es de configuración, no de contenido. Diagnóstico en
 > [diagnostico-generativo.md](diagnostico-generativo.md).
 
-> Copilot Studio acepta archivos de conocimiento en formatos de documento
-> habituales. Si el `.md` no es aceptado en tu entorno, conviértelos a PDF o
-> DOCX antes de subirlos; el contenido es el mismo.
+> **Sube los `.docx` de `kb/docx/`, no los `.md`.** Copilot Studio no
+> siempre acepta Markdown como fuente de conocimiento, y un archivo
+> rechazado o sin indexar deja al agente sin base: el síntoma es que
+> responde el fallback ante todo. `build_kb.py` genera ambas versiones con
+> el mismo contenido; los `.md` son la fuente editable y versionada.
 
 ## Paso 3 — Ajustar el comportamiento
 

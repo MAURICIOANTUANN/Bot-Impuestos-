@@ -201,6 +201,43 @@ def build_alcance(agent, rows_borrador):
     return "\n".join(out)
 
 
+def to_docx(md_path: Path, out_dir: Path):
+    """Convierte un .md de la base a .docx.
+
+    Copilot Studio no siempre acepta .md como fuente de conocimiento; .docx
+    es el formato seguro. El contenido es idéntico.
+    """
+    try:
+        from docx import Document
+    except ImportError:
+        return None
+
+    def limpiar(texto):
+        return texto.replace("**", "").replace("`", "").replace("_", "").strip()
+
+    doc = Document()
+    for linea in md_path.read_text(encoding="utf-8").splitlines():
+        t = linea.strip()
+        if t.startswith("#"):
+            nivel = len(t) - len(t.lstrip("#"))
+            doc.add_heading(limpiar(t.lstrip("#")), level=min(nivel, 4))
+        elif t.startswith(("- ", "* ")):
+            doc.add_paragraph(limpiar(t[2:]), style="List Bullet")
+        elif t.startswith("|"):
+            # Las filas de tabla se vuelcan como texto legible para el indexador.
+            celdas = [limpiar(c) for c in t.strip("|").split("|")]
+            if not all(set(c) <= set("-: ") for c in celdas):
+                doc.add_paragraph(" — ".join(c for c in celdas if c))
+        elif t == "---":
+            continue
+        elif t:
+            doc.add_paragraph(limpiar(t))
+
+    out = out_dir / (md_path.stem + ".docx")
+    doc.save(out)
+    return out
+
+
 def main():
     if not CSV_PATH.exists():
         sys.exit(f"No existe {CSV_PATH}")
@@ -230,7 +267,15 @@ def main():
                    "05-casos-frecuentes.md"):
         estado = "ok" if (KB_DIR / nombre).exists() else "FALTA"
         print(f"  kb/{nombre}  [{estado}]")
-    print("\nCarga los 6 archivos como fuente de conocimiento en Copilot Studio.")
+    docx_dir = KB_DIR / "docx"
+    docx_dir.mkdir(exist_ok=True)
+    convertidos = [to_docx(f, docx_dir) for f in sorted(KB_DIR.glob("*.md"))]
+    if all(c is None for c in convertidos):
+        print("\n(python-docx no está instalado: no se generaron los .docx)")
+        print("Instálalo con: pip install python-docx")
+    else:
+        print(f"\nVersión .docx en kb/docx/ ({len([c for c in convertidos if c])} archivos).")
+        print("Sube ESTOS a Copilot Studio: .md no siempre se acepta como fuente.")
     print("Ver docs/conocimiento.md")
 
 
