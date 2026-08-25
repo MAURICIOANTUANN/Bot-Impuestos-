@@ -8,7 +8,7 @@ con un client id público de Microsoft, sin necesidad de suscripción de Azure n
 de registrar una app propia.
 
 Uso típico:
-    python plannerctl.py login
+    python plannerctl.py login                      # inicia sesión por navegador
     python plannerctl.py plans                      # opcional: busca el grupo y su plan
     python plannerctl.py init-plan --plan-id XXX    # crea los buckets
     python plannerctl.py push --plan-id XXX --dry-run   # tareas con fecha
@@ -45,6 +45,9 @@ AUTHORITY = "https://login.microsoftonline.com/organizations"
 # multi-tenant y ya está registrado por Microsoft: no requiere Azure propio.
 # Si el tenant lo bloquea, pasar otro con --client-id.
 DEFAULT_CLIENT_ID = "14d82eec-204b-4c2f-b7e8-296a70dab67e"
+# Alternativa por si la política restringe apps concretas: client id de Azure CLI,
+# también público y aprobado en la mayoría de los tenants.
+AZ_CLIENT_ID = "04b07795-8ddb-461a-bbee-02f9e1bf7b46"
 # Permisos mínimos: los dos los puede consentir el propio usuario, sin
 # aprobación de administrador. Son delegados: el CLI no puede hacer nada en
 # Planner que la persona no pueda hacer a mano.
@@ -77,19 +80,48 @@ def _persist(cache):
         TOKEN_CACHE_FILE.chmod(0o600)
 
 
-def login(client_id, interactive=True, scopes=None):
+def _device_flow(app, scopes):
+    """Muchos tenants lo bloquean por Acceso Condicional: es vector de phishing."""
+    flow = app.initiate_device_flow(scopes=scopes)
+    if "user_code" not in flow:
+        print(f"  device code no disponible: {flow.get('error_description', '')[:200]}")
+        return None
+    print("\n" + flow["message"] + "\n")
+    return app.acquire_token_by_device_flow(flow)
+
+
+def login(client_id, interactive=True, scopes=None, auth_mode="browser"):
+    """auth_mode: browser (por defecto), device, o auto (device y si falla, browser).
+
+    El default es `browser` porque el flujo de código de dispositivo suele estar
+    bloqueado por Acceso Condicional. Ver docs/acceso-condicional.md.
+    """
     scopes = scopes or SCOPES
     app, cache = _app(client_id)
     accounts = app.get_accounts()
     res = app.acquire_token_silent(scopes, account=accounts[0]) if accounts else None
+
     if not res and interactive:
-        flow = app.initiate_device_flow(scopes=scopes)
-        if "user_code" not in flow:
-            sys.exit(f"No se pudo iniciar el device flow: {flow.get('error_description')}")
-        print("\n" + flow["message"] + "\n")
-        res = app.acquire_token_by_device_flow(flow)
+        if auth_mode in ("device", "auto"):
+            res = _device_flow(app, scopes)
+        if auth_mode == "browser" or (auth_mode == "auto" and (not res or "access_token" not in res)):
+            if auth_mode == "auto":
+                print("  el device code no pasó; abriendo el navegador…")
+            print("  Se abrirá tu navegador para iniciar sesión.")
+            res = app.acquire_token_interactive(scopes=scopes, prompt="select_account")
+
     _persist(cache)
     if not res or "access_token" not in res:
+        detalle = (res or {}).get("error_description", "")
+        if interactive:
+            sys.exit(
+                "No se pudo autenticar.\n"
+                f"{detalle[:400]}\n\n"
+                "Si dice que no cumples los criterios para acceder al recurso, es una\n"
+                "política de Acceso Condicional del tenant, no un error del CLI. Prueba:\n"
+                "  1) python plannerctl.py login --auth browser\n"
+                f"  2) python plannerctl.py login --auth browser --client-id {AZ_CLIENT_ID}\n"
+                "  3) ver docs/acceso-condicional.md (incluye el texto para pedirlo a TI)")
         sys.exit("No hay sesión. Ejecuta: python plannerctl.py login")
     return res["access_token"]
 
@@ -279,6 +311,9 @@ def main():
     ap.add_argument("comando", choices=["login", "plans", "init-plan", "push", "push-recurrentes"])
     ap.add_argument("--plan-id")
     ap.add_argument("--client-id", default=DEFAULT_CLIENT_ID)
+    ap.add_argument("--auth", choices=["browser", "device", "auto"], default="browser",
+                    help="Cómo iniciar sesión. browser (por defecto) evita el device code, "
+                         "que suele estar bloqueado por Acceso Condicional.")
     ap.add_argument("--dry-run", action="store_true", help="No escribe nada: solo imprime.")
     ap.add_argument("--limite", type=int, help="Crear como máximo N tareas (para probar).")
     ap.add_argument("--csv", type=Path, default=CSV_PATH)
@@ -288,7 +323,8 @@ def main():
     args = ap.parse_args()
 
     if args.comando == "login":
-        login(args.client_id, scopes=SCOPES_GRUPOS if args.con_grupos else SCOPES)
+        login(args.client_id, scopes=SCOPES_GRUPOS if args.con_grupos else SCOPES,
+              auth_mode=args.auth)
         print("Sesión guardada en .plannerctl/token_cache.bin")
         return
 

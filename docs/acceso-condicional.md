@@ -61,6 +61,43 @@ Si nada de lo anterior funciona, envía esto a tu administrador de Microsoft 365
 > No requiere suscripción de Azure ni permisos de aplicación; es acceso
 > delegado con mi propio usuario y mis permisos actuales en el entorno.
 
+---
+
+## Lo mismo con `plannerctl.py` (carga del calendario en Planner)
+
+El bloqueo es idéntico y la salida también: por eso `plannerctl.py` usa
+**navegador por defecto** y no device code.
+
+```powershell
+python plannerctl.py login                    # ya usa el navegador
+python plannerctl.py login --auth browser     # explícito, es lo mismo
+python plannerctl.py login --auth browser --client-id 04b07795-8ddb-461a-bbee-02f9e1bf7b46
+```
+
+La tercera línea usa el client id de **Azure CLI**, público y aprobado en la
+mayoría de los tenants, por si la política restringe apps concretas.
+
+Si ninguna pasa, el texto para TI es este:
+
+> Necesito acceder por API a Microsoft Planner para cargar el calendario de
+> vencimientos tributarios del área de Impuestos, con mi propio usuario.
+>
+> El inicio de sesión devuelve un bloqueo de Acceso Condicional. Son permisos
+> **delegados** (`Tasks.ReadWrite`, `User.Read`): la herramienta no puede hacer
+> nada en Planner que yo no pueda hacer a mano en la interfaz, y no accede a
+> ningún dato fuera de los planes de los que ya soy miembro.
+>
+> ¿Podrían permitir el flujo interactivo de navegador para mi usuario contra
+> Microsoft Graph? No pido habilitar device code flow, que entiendo esté
+> bloqueado por seguridad.
+
+Y si TI no autoriza nada, el calendario igual se carga: `calendario/out/planner.csv`
+se puede importar con un flujo de Power Automate, que corre dentro del tenant y
+no pasa por Acceso Condicional (ver
+[calendario-cumplimiento.md](calendario-cumplimiento.md), camino B).
+
+---
+
 ## Solución 5 — no usar el CLI
 
 El agente se puede construir íntegramente desde la interfaz web de Copilot

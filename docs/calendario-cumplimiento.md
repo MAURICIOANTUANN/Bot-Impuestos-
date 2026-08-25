@@ -117,6 +117,10 @@ Detalles que conviene saber:
 - **Requisito de red**: el equipo desde donde se corre necesita alcanzar
   `graph.microsoft.com`. En entornos con egreso restringido esto falla; ahí
   corresponde el camino B.
+- **Acceso Condicional**: el login usa el navegador por defecto, porque el flujo
+  de código de dispositivo suele estar bloqueado por política del tenant. Si
+  aparece *"No tiene permiso para acceder a este recurso"*, ver
+  [acceso-condicional.md](acceso-condicional.md).
 
 ### Camino B — Power Automate (operación permanente)
 
