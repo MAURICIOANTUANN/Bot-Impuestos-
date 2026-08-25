@@ -221,11 +221,27 @@ Toma ~15 minutos con la simultaneidad en 1. Es lo esperable.
 
 ---
 
+## La regla que evita la mitad de los errores
+
+**Dentro del bucle, no uses los tokens de contenido dinámico: escribe la
+expresión a mano.**
+
+Los tokens son los que crean bucles fantasma —Power Automate envuelve la acción
+en un `For each` cuando cree que el campo viene de otra colección— y los que
+hacen que `Current item` apunte a algo distinto de lo que uno espera, según en
+qué acción se inserte.
+
+Siempre: `items('Apply_to_each')?['nombre_de_la_columna']`
+
+---
+
 ## Errores frecuentes
 
 | Síntoma | Causa | Solución |
 |---|---|---|
+| `For_each` falla con `'body/sensitivityLabelInfo' is of type Null` | El bucle fantasma quedó iterando la etiqueta de confidencialidad del archivo de Excel, que viene vacía | Borrar el `For each` interno y mover las acciones directo dentro de `Apply to each` |
 | Se creó un `For each` dentro del `Apply to each` | Un campo tomó dinámica de otra colección | Bórralo y usa `items('Apply_to_each')?['campo']` |
+| `Filter array` sale verde pero las tareas quedan sin bucket | El lado derecho quedó en `Current item` (el objeto completo) en vez del campo | Usar `items('Apply_to_each')?['bucket']` |
 | Solo cargó 256 tareas | Paginación apagada | Activarla, umbral 1000 |
 | Falla a media carga con error 429 | Throttling de Planner | Simultaneidad = 1 |
 | Las tareas quedaron sin bucket | Nombre distinto entre Planner y el YAML | Compararlos carácter por carácter |
