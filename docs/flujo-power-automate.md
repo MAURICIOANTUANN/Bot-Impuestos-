@@ -137,12 +137,24 @@ Dentro del bucle, antes de crear la tarea. Convierte el texto del checklist
 |---|---|
 | Desde | `if(empty(items('Apply_to_each')?['checklist']), json('[]'), split(items('Apply_to_each')?['checklist'], ' \| '))` |
 
-En **Asignar**, cambia a modo de texto/objeto y usa dos pares:
+En **Map**, cambia a **modo texto** y pega esto tal cual:
 
-| Clave | Valor |
-|---|---|
-| `title` | `item()` |
-| `isChecked` | `false` |
+```json
+{
+  "id": "@{guid()}",
+  "title": "@{item()}",
+  "isChecked": false
+}
+```
+
+**El `id` es obligatorio.** Sin él, `Update task details` falla con
+`missing required property 'body/checklist/0/id'`. El conector exige un
+identificador por ítem; `guid()` se evalúa una vez por elemento, así que cada
+uno queda único. Verifica en la salida del `Select` que los `id` sean
+distintos entre sí.
+
+El modo texto además importa para el `isChecked`: escrito en la tabla se guarda
+como el **texto** `"false"` y no como booleano.
 
 **El detalle que rompe esto:** dentro de *Select*, `item()` ya no es la fila del
 bucle sino el elemento del checklist. Por eso en *Desde* hay que escribir
@@ -191,6 +203,22 @@ descripción y el checklist solo existen en *task details*.
 
 Para pegar la matriz en *Lista de comprobación*: en el ícono de la esquina del
 campo, cambia a **Entrada completa de matriz** y pon `body('Select')`.
+
+---
+
+## Flujo de limpieza (armarlo ahora, no después)
+
+Este flujo **no es idempotente**: cada ejecución crea todo de nuevo. Y una
+ejecución que falla a la mitad deja tareas a medio crear. Borrarlas a mano son
+horas; con tres acciones son dos minutos:
+
+1. *Desencadenar manualmente este flujo*
+2. **Planner → Enumerar tareas** (Id. de grupo, Id. de plan)
+3. **Aplicar a cada uno** sobre `value`, simultaneidad = 1 →
+   **Planner → Eliminar una tarea**, Id. de tarea = `items('Apply_to_each')?['id']`
+
+Guárdalo como *Calendario — limpiar plan*. Se usa en cada recarga y después de
+cada prueba fallida.
 
 ---
 
@@ -248,4 +276,6 @@ Siempre: `items('Apply_to_each')?['nombre_de_la_columna']`
 | Las fechas aparecen un día antes | Se envió medianoche UTC | Usar `T12:00:00Z` |
 | Falla en las filas sin fecha | Falta el `if(empty(...))` | Agregarlo en ambas fechas |
 | El checklist llega vacío | Se usó `Update a task` en vez de `Update task details` | Cambiar la acción |
+| `missing required property 'body/checklist/0/id'` | Los ítems del checklist no traen `id` | Agregar `"id": "@{guid()}"` al Map del `Select` |
+| El checklist quedó con un solo ítem | Los `id` salieron repetidos, o el `split` no encontró el separador | Revisar la salida del `Select`: ids distintos y separador ` \| ` con espacios |
 | `InvalidTemplate` en *Select* | Se usó `item()` en *Desde* | Usar `items('Apply_to_each')` |
