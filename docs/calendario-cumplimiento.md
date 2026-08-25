@@ -82,7 +82,9 @@ pip install -r requirements.txt
 python build_calendario.py
 
 python plannerctl.py login                            # device code, sin app de Azure
-python plannerctl.py plans                            # ubica el plan y copia su id
+# el id del plan se copia de la URL de Planner en el navegador
+# (…/planner/plan/AAAAA…  ← eso es el id), o con:
+python plannerctl.py plans --con-grupos                # opcional
 python plannerctl.py init-plan --plan-id XXX          # crea los 6 buckets y las etiquetas
 python plannerctl.py push --plan-id XXX --dry-run     # revisa qué se va a crear
 python plannerctl.py push --plan-id XXX --limite 5    # prueba con 5 tareas
@@ -94,6 +96,12 @@ Usa el client id público de Microsoft (*Microsoft Graph Command Line Tools*),
 igual que `csctl.py` con Dataverse: **no requiere suscripción de Azure ni
 registrar una app**. Los permisos son delegados —el CLI no puede hacer nada que
 el usuario no pueda hacer a mano en Planner.
+
+Los scopes por defecto son `Tasks.ReadWrite` y `User.Read`: **los dos los
+consiente el propio usuario**, sin aprobación de administrador. El comando
+`plans` es la excepción (recorre los grupos del usuario y necesita
+`GroupMember.Read.All`, que suele requerir consentimiento de administrador); por
+eso es opcional y el id del plan se puede sacar de la URL del navegador.
 
 Detalles que conviene saber:
 

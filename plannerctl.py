@@ -9,7 +9,7 @@ de registrar una app propia.
 
 Uso típico:
     python plannerctl.py login
-    python plannerctl.py plans                      # busca el grupo y su plan
+    python plannerctl.py plans                      # opcional: busca el grupo y su plan
     python plannerctl.py init-plan --plan-id XXX    # crea los buckets
     python plannerctl.py push --plan-id XXX --dry-run   # tareas con fecha
     python plannerctl.py push --plan-id XXX
@@ -45,7 +45,14 @@ AUTHORITY = "https://login.microsoftonline.com/organizations"
 # multi-tenant y ya está registrado por Microsoft: no requiere Azure propio.
 # Si el tenant lo bloquea, pasar otro con --client-id.
 DEFAULT_CLIENT_ID = "14d82eec-204b-4c2f-b7e8-296a70dab67e"
-SCOPES = ["Group.ReadWrite.All", "Tasks.ReadWrite", "User.Read", "GroupMember.Read.All"]
+# Permisos mínimos: los dos los puede consentir el propio usuario, sin
+# aprobación de administrador. Son delegados: el CLI no puede hacer nada en
+# Planner que la persona no pueda hacer a mano.
+SCOPES = ["Tasks.ReadWrite", "User.Read"]
+# Solo para `plans` (recorrer los grupos del usuario buscando planes). Suele
+# requerir consentimiento de administrador; por eso es opcional: el id del plan
+# también se saca de la URL de Planner en el navegador.
+SCOPES_GRUPOS = SCOPES + ["GroupMember.Read.All"]
 
 # criticidad del YAML -> priority de Planner (1 urgente, 3 importante, 5 media, 9 baja)
 PRIORIDAD = {"alta": 3, "media": 5, "baja": 9}
@@ -70,12 +77,13 @@ def _persist(cache):
         TOKEN_CACHE_FILE.chmod(0o600)
 
 
-def login(client_id, interactive=True):
+def login(client_id, interactive=True, scopes=None):
+    scopes = scopes or SCOPES
     app, cache = _app(client_id)
     accounts = app.get_accounts()
-    res = app.acquire_token_silent(SCOPES, account=accounts[0]) if accounts else None
+    res = app.acquire_token_silent(scopes, account=accounts[0]) if accounts else None
     if not res and interactive:
-        flow = app.initiate_device_flow(scopes=SCOPES)
+        flow = app.initiate_device_flow(scopes=scopes)
         if "user_code" not in flow:
             sys.exit(f"No se pudo iniciar el device flow: {flow.get('error_description')}")
         print("\n" + flow["message"] + "\n")
@@ -144,6 +152,7 @@ def cargar_asignaciones(g):
 # ---------------------------------------------------------------- comandos
 
 def cmd_plans(g):
+    """Opcional. El id del plan también se lee de la URL de Planner en el navegador."""
     yo = g.get("/me")
     print(f"Conectado como {yo.get('displayName')} <{yo.get('userPrincipalName')}>\n")
     grupos = g.get("/me/memberOf?$select=id,displayName&$top=100").get("value", [])
@@ -273,10 +282,13 @@ def main():
     ap.add_argument("--dry-run", action="store_true", help="No escribe nada: solo imprime.")
     ap.add_argument("--limite", type=int, help="Crear como máximo N tareas (para probar).")
     ap.add_argument("--csv", type=Path, default=CSV_PATH)
+    ap.add_argument("--con-grupos", action="store_true",
+                    help="Pide también permiso para listar grupos (necesario solo para `plans`; "
+                         "suele requerir consentimiento de administrador).")
     args = ap.parse_args()
 
     if args.comando == "login":
-        login(args.client_id)
+        login(args.client_id, scopes=SCOPES_GRUPOS if args.con_grupos else SCOPES)
         print("Sesión guardada en .plannerctl/token_cache.bin")
         return
 
@@ -285,7 +297,9 @@ def main():
     with args.csv.open(encoding="utf-8") as fh:
         filas = list(csv.DictReader(fh))
 
-    token = "dry-run" if args.dry_run else login(args.client_id, interactive=False)
+    token = "dry-run" if args.dry_run else login(
+        args.client_id, interactive=False,
+        scopes=SCOPES_GRUPOS if args.comando == "plans" else SCOPES)
     g = Graph(token, dry_run=args.dry_run)
 
     if args.comando == "plans":
