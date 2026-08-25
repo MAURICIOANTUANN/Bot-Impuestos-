@@ -12,6 +12,7 @@ build_kb.py              Genera la base de conocimiento (respuestas generativas)
 kb/                      Base de conocimiento que se carga en Copilot Studio
 faq_to_topics.py         Convierte el CSV en tópicos (modo clásico, rígido)
 build_calendario.py      Genera el calendario de cumplimiento (Planner, .ics, KB)
+plannerctl.py            CLI: carga el calendario en Microsoft Planner (Graph)
 calendario/              Fuente única de vencimientos tributarios y feriados
 agent/agent.yaml         Definición del agente (nombre, idioma, instrucciones)
 agent/topics/*.yaml      Tópicos del agente (preguntas frecuentes) versionados

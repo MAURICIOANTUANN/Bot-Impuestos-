@@ -70,10 +70,50 @@ normativa pública y fuentes secundarias, no están visadas.
 3. Actualizar `periodo_vigencia` y correr `build_calendario.py`.
 4. Revisar tasas que cambian por gradualidad legal (retención de honorarios).
 
-## Cómo se conecta con Planner
+## Cómo se carga en Planner
 
-`calendario/out/planner.csv` no se importa a mano: lo lee un flujo de Power
-Automate. Dos flujos, ambos sin código y sin licencia adicional:
+Hay dos caminos. El CLI es el rápido para partir; Power Automate es el que deja
+el proceso andando solo.
+
+### Camino A — `plannerctl.py` (carga inicial, desde el computador del analista)
+
+```bash
+pip install -r requirements.txt
+python build_calendario.py
+
+python plannerctl.py login                            # device code, sin app de Azure
+python plannerctl.py plans                            # ubica el plan y copia su id
+python plannerctl.py init-plan --plan-id XXX          # crea los 6 buckets y las etiquetas
+python plannerctl.py push --plan-id XXX --dry-run     # revisa qué se va a crear
+python plannerctl.py push --plan-id XXX --limite 5    # prueba con 5 tareas
+python plannerctl.py push --plan-id XXX               # carga completa
+python plannerctl.py push-recurrentes --plan-id XXX   # rutinas y obligaciones de evento
+```
+
+Usa el client id público de Microsoft (*Microsoft Graph Command Line Tools*),
+igual que `csctl.py` con Dataverse: **no requiere suscripción de Azure ni
+registrar una app**. Los permisos son delegados —el CLI no puede hacer nada que
+el usuario no pueda hacer a mano en Planner.
+
+Detalles que conviene saber:
+
+- **Es idempotente por título**: vuelve a correrlo y omite lo que ya existe.
+  Así se re-genera el año sin duplicar.
+- **Asignación por rol**: se resuelve con `calendario/asignaciones.yaml`
+  (rol → correo). Sin ese archivo las tareas se crean sin asignar.
+- **Recurrencia**: Graph v1.0 no expone el campo `recurrence` de Planner. Las
+  rutinas se crean como tareas normales con su periodicidad en la descripción, y
+  hay que marcarles **Repetir** una vez en la interfaz. Son 16 tareas, una sola vez.
+- **Checklist**: Planner admite 20 ítems por tarea; el CLI avisa y trunca si
+  alguna obligación se pasa (hoy la más larga tiene 13).
+- **Requisito de red**: el equipo desde donde se corre necesita alcanzar
+  `graph.microsoft.com`. En entornos con egreso restringido esto falla; ahí
+  corresponde el camino B.
+
+### Camino B — Power Automate (operación permanente)
+
+`calendario/out/planner.csv` lo lee un flujo. Dos flujos, ambos sin código y sin
+licencia adicional:
 
 **Flujo 1 — carga del calendario (una vez al año, o al re-generar).**
 Recorre las filas con `vencimiento` y crea una tarea de Planner por fila:

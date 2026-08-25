@@ -1,0 +1,15 @@
+# Mapeo rol → persona. Se mantiene FUERA de obligaciones.yaml a propósito:
+# una licencia médica o un cambio de equipo no debe obligar a tocar la fuente
+# de vencimientos.
+#
+# Los valores son el correo corporativo (userPrincipalName) de cada persona.
+# plannerctl.py los resuelve contra Entra ID al momento de crear las tareas.
+# Los roles que queden con <pendiente> generan tareas sin asignar.
+
+roles:
+  analista_iva:      <pendiente@empresa.cl>
+  analista_renta:    <pendiente@empresa.cl>
+  analista_dte:      <pendiente@empresa.cl>
+  analista_locales:  <pendiente@empresa.cl>
+  jefe_tributario:   <pendiente@empresa.cl>
+  contabilidad:      <pendiente@empresa.cl>
