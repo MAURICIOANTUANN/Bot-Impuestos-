@@ -23,6 +23,7 @@ docs/diagnostico-generativo.md  Si el bot responde "no sé cómo ayudarle"
 docs/benchmark-asistentes-tributarios.md  Qué hacen otros asistentes y qué copiar
 docs/configuracion-acceso.md  Cómo conectarse (sin licencia de Azure)
 docs/acceso-condicional.md    Si el login lo bloquea una política de TI
+docs/puesta-en-marcha.md  Paso a paso desde cero para dejar el calendario operando
 docs/calendario-cumplimiento.md  Calendario de vencimientos: una fuente, tres salidas
 docs/troubleshooting.md  Errores encontrados y resueltos
 docs/plan-b-manual.md    Crear el agente por la interfaz web si el CLI falla
