@@ -145,6 +145,9 @@ sin tener que parsear texto.
    entero): `IVA y F29`, `Renta y DDJJ`, `DTE y operación diaria`,
    `Locales y territorial`, `Revisión y firma`, `Contabilidad`.
 
+> **El detalle campo por campo, con todas las expresiones, está en
+> [flujo-power-automate.md](flujo-power-automate.md).** Lo que sigue es el resumen.
+
 #### Flujo 1 — cargar el calendario
 
 En [make.powerautomate.com](https://make.powerautomate.com) → *Crear* →
