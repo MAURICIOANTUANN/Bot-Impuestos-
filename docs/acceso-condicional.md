@@ -77,6 +77,22 @@ python plannerctl.py login --auth browser --client-id 04b07795-8ddb-461a-bbee-02
 La tercera línea usa el client id de **Azure CLI**, público y aprobado en la
 mayoría de los tenants, por si la política restringe apps concretas.
 
+### Si sale "Se necesita la aprobación del administrador"
+
+Es **otro muro, más arriba**: el login pasó el Acceso Condicional, pero el tenant
+tiene deshabilitado el consentimiento de usuario, así que ninguna app de terceros
+puede autorizarse sin un administrador — incluidas las de Microsoft.
+
+Esto explica por qué `csctl.py` sí funciona y `plannerctl.py` no: el client id
+público de **Dataverse ya está consentido** en un tenant con Power Platform
+desplegado, y el de **Graph Command Line Tools** no lo está.
+
+No intentes rodearlo probando client ids de primera parte hasta que alguno pase:
+el consentimiento de usuario está deshabilitado a propósito por el área de
+seguridad. Las dos salidas legítimas son pedir el consentimiento (texto abajo) o
+usar Power Automate, que corre dentro de la superficie de Power Platform ya
+aprobada (ver [calendario-cumplimiento.md](calendario-cumplimiento.md), camino B).
+
 Si ninguna pasa, el texto para TI es este:
 
 > Necesito acceder por API a Microsoft Planner para cargar el calendario de

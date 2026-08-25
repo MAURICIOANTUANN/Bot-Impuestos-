@@ -238,6 +238,51 @@ def _esc(t):
              .replace(",", r"\,").replace("\n", r"\n"))
 
 
+def escribir_xlsx(ruta_csv):
+    """Misma tabla del CSV, como tabla de Excel con nombre.
+
+    Power Automate lee tablas de Excel de forma nativa ("Enumerar filas presentes
+    en una tabla"), sin parsear texto: es el formato que necesita el camino que
+    no requiere consentimiento de administrador.
+    """
+    try:
+        from openpyxl import Workbook
+        from openpyxl.styles import Alignment, Font
+        from openpyxl.worksheet.table import Table, TableStyleInfo
+    except ImportError:
+        print("  aviso: falta openpyxl, no se genera el .xlsx "
+              "(pip install -r requirements.txt)", file=sys.stderr)
+        return None, 0
+
+    with ruta_csv.open(encoding="utf-8") as fh:
+        filas = list(csv.reader(fh))
+
+    wb = Workbook()
+    ws = wb.active
+    ws.title = "Calendario"
+    for fila in filas:
+        ws.append(fila)
+
+    ref = f"A1:{chr(64 + len(filas[0]))}{len(filas)}"
+    tabla = Table(displayName="Calendario", ref=ref)
+    tabla.tableStyleInfo = TableStyleInfo(name="TableStyleLight9", showRowStripes=True)
+    ws.add_table(tabla)
+
+    for celda in ws[1]:
+        celda.font = Font(name="Arial", size=10, bold=True)
+    for fila in ws.iter_rows(min_row=2):
+        for celda in fila:
+            celda.font = Font(name="Arial", size=10)
+            celda.alignment = Alignment(vertical="top")
+    for col, ancho in zip("ABCDEFGHIJKL", (60, 22, 22, 18, 12, 14, 34, 12, 26, 60, 60, 12)):
+        ws.column_dimensions[col].width = ancho
+    ws.freeze_panes = "A2"
+
+    ruta = OUT_DIR / "planner.xlsx"
+    wb.save(ruta)
+    return ruta, len(filas) - 1
+
+
 def escribir_ics(datos, cal, anio, por_id):
     perfil = datos["perfil"]
     OUT_DIR.mkdir(parents=True, exist_ok=True)
@@ -334,6 +379,9 @@ def main():
     if not args.solo or args.solo == "planner":
         r, n = escribir_planner(datos, cal, anio, por_id)
         print(f"  {r.relative_to(REPO_ROOT)}: {n} tareas")
+        rx, nx = escribir_xlsx(r)
+        if rx:
+            print(f"  {rx.relative_to(REPO_ROOT)}: {nx} filas (tabla 'Calendario' para Power Automate)")
     if not args.solo or args.solo == "ics":
         r, n = escribir_ics(datos, cal, anio, por_id)
         print(f"  {r.relative_to(REPO_ROOT)}: {n} eventos")

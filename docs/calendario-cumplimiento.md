@@ -122,25 +122,76 @@ Detalles que conviene saber:
   aparece *"No tiene permiso para acceder a este recurso"*, ver
   [acceso-condicional.md](acceso-condicional.md).
 
-### Camino B — Power Automate (operación permanente)
+### Camino B — Power Automate (cuando Graph está cerrado)
 
-`calendario/out/planner.csv` lo lee un flujo. Dos flujos, ambos sin código y sin
-licencia adicional:
+**Este es el camino que no depende de TI.** El conector de Planner corre dentro
+de Power Platform, que en un tenant con Power Platform desplegado **ya está
+consentido**: no requiere app registration, ni consentimiento de administrador,
+ni alcanzar `graph.microsoft.com` desde tu equipo.
 
-**Flujo 1 — carga del calendario (una vez al año, o al re-generar).**
-Recorre las filas con `vencimiento` y crea una tarea de Planner por fila:
-título, bucket según `bucket`, fecha de inicio y de vencimiento, checklist desde
-la columna `checklist` (separada por ` | `) y etiquetas desde `etiquetas`.
-Las filas con `recurrencia` NO se cargan aquí: son las rutinas, y se crean **una
-sola vez** en Planner como tareas periódicas nativas, que se regeneran solas.
+Es el mismo motivo por el que `csctl.py` sí pudo conectarse a Dataverse mientras
+`plannerctl.py` choca contra el consentimiento: Dataverse vive en la superficie
+aprobada, Graph no.
 
-**Flujo 2 — alertas (diario).**
-Recorre las tareas no completadas cuyo vencimiento está dentro de los próximos
-días y publica una tarjeta en el canal de Teams del equipo.
+Insumo: **`calendario/out/planner.xlsx`**, que trae los mismos datos del CSV pero
+como *tabla de Excel con nombre* (`Calendario`). Power Automate la lee nativamente,
+sin tener que parsear texto.
 
-Columnas del CSV: `tarea`, `bucket`, `rol_responsable`, `rol_revisor`, `inicio`,
-`vencimiento`, `recurrencia`, `prioridad`, `etiquetas`, `checklist`, `notas`,
-`estado`.
+#### Preparación (una vez)
+
+1. Sube `planner.xlsx` a la biblioteca de documentos del equipo en SharePoint o
+   a tu OneDrive corporativo.
+2. En Planner, crea los **6 buckets a mano** (son dos minutos y evita un flujo
+   entero): `IVA y F29`, `Renta y DDJJ`, `DTE y operación diaria`,
+   `Locales y territorial`, `Revisión y firma`, `Contabilidad`.
+
+#### Flujo 1 — cargar el calendario
+
+En [make.powerautomate.com](https://make.powerautomate.com) → *Crear* →
+*Flujo instantáneo* → *Desencadenar manualmente*.
+
+1. **Excel Online (Business) → Enumerar filas presentes en una tabla.**
+   Ubicación, biblioteca, el archivo `planner.xlsx`, tabla `Calendario`.
+   **Importante:** en *Configuración* de esta acción, activa **Paginación** y
+   sube el umbral a 1000. Sin eso solo lee las primeras 256 filas y son 172… hoy;
+   al agregar obligaciones se pasa y falla en silencio.
+2. **Aplicar a cada uno**, sobre `value`.
+   En *Configuración* de esta acción, pon **Control de simultaneidad = 1**: el
+   conector de Planner hace throttling agresivo y en paralelo se cae.
+3. Dentro del bucle, **Condición**: `recurrencia` *es igual a* (vacío).
+   - **Rama Sí** (tareas con fecha) → *Planner → Crear una tarea*.
+   - **Rama No** (rutinas y obligaciones de evento) → misma acción, sin fecha.
+4. En *Crear una tarea*: Id. de grupo y Id. de plan del desplegable; Título =
+   `tarea`; Fecha de vencimiento = `vencimiento`.
+   El **depósito** pide un id, no un nombre: usa un **Switch** sobre `bucket` con
+   los 6 casos y elige el depósito del desplegable en cada uno. Es feo pero se
+   arma una vez y no falla.
+5. **Planner → Actualizar detalles de la tarea**: Descripción = `notas`, y la
+   lista de comprobación desde `checklist` (viene separada por ` | `: usa
+   `split(item()?['checklist'], ' | ')`).
+
+#### Flujo 2 — alertas (diario)
+
+*Periodicidad* diaria → *Planner → Enumerar tareas* del plan → *Filtrar matriz*
+por tareas no completadas con vencimiento dentro de los próximos días →
+*Publicar mensaje en un chat o canal* de Teams.
+
+#### Las rutinas periódicas
+
+Igual que con el CLI: se crean como tareas normales y hay que marcarles
+**Repetir** una vez en la interfaz de Planner. Son 16.
+
+---
+
+### Detalle de las columnas
+
+`calendario/out/planner.csv` (y su gemelo `.xlsx`) tienen estas columnas:
+
+`tarea`, `bucket`, `rol_responsable`, `rol_revisor`, `inicio`, `vencimiento`,
+`recurrencia`, `prioridad`, `etiquetas`, `checklist`, `notas`, `estado`.
+
+Las filas con `recurrencia` son las rutinas y las obligaciones de evento: no
+tienen fecha, y su periodicidad va escrita en esa columna.
 
 Los responsables se expresan como **rol**, no como persona. El mapeo rol →
 persona se hace en el flujo de Power Automate, para que una licencia médica o un
