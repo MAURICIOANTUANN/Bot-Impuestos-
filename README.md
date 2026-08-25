@@ -11,6 +11,8 @@ csctl.py                 CLI: conecta con Copilot Studio (Dataverse Web API)
 build_kb.py              Genera la base de conocimiento (respuestas generativas)
 kb/                      Base de conocimiento que se carga en Copilot Studio
 faq_to_topics.py         Convierte el CSV en tópicos (modo clásico, rígido)
+build_calendario.py      Genera el calendario de cumplimiento (Planner, .ics, KB)
+calendario/              Fuente única de vencimientos tributarios y feriados
 agent/agent.yaml         Definición del agente (nombre, idioma, instrucciones)
 agent/topics/*.yaml      Tópicos del agente (preguntas frecuentes) versionados
 docs/levantamiento.md    Guía completa del levantamiento con el equipo
@@ -20,6 +22,7 @@ docs/diagnostico-generativo.md  Si el bot responde "no sé cómo ayudarle"
 docs/benchmark-asistentes-tributarios.md  Qué hacen otros asistentes y qué copiar
 docs/configuracion-acceso.md  Cómo conectarse (sin licencia de Azure)
 docs/acceso-condicional.md    Si el login lo bloquea una política de TI
+docs/calendario-cumplimiento.md  Calendario de vencimientos: una fuente, tres salidas
 docs/troubleshooting.md  Errores encontrados y resueltos
 docs/plan-b-manual.md    Crear el agente por la interfaz web si el CLI falla
 ```

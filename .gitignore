@@ -7,3 +7,4 @@ dump/
 __pycache__/
 *.pyc
 .venv/
+calendario/out/

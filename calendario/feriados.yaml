@@ -1,0 +1,37 @@
+# Días inhábiles para el cálculo de vencimientos (Chile).
+#
+# Se usan para la regla `ajuste: siguiente_habil`: si un vencimiento cae en
+# sábado, domingo, feriado legal o 31 de diciembre, se corre al primer día
+# hábil siguiente.
+#
+# MANTENCIÓN: agregar el año siguiente en noviembre. Los feriados con fecha
+# variable (Semana Santa, solsticio de junio, feriados que se trasladan por
+# Ley 19.973 y 20.299) NO se calculan: se escriben a mano y se verifican
+# contra el listado oficial de feriados de la Dirección del Trabajo.
+
+version: 1
+pais: CL
+
+# Además de estas fechas, el generador trata como inhábil todo sábado,
+# domingo y el 31 de diciembre (el SII no recibe vencimientos ese día).
+sabados_y_domingos_inhabiles: true
+treinta_y_uno_diciembre_inhabil: true
+
+feriados:
+  2026:
+    - {fecha: 2026-01-01, nombre: Año Nuevo}
+    - {fecha: 2026-04-03, nombre: Viernes Santo}
+    - {fecha: 2026-04-04, nombre: Sábado Santo}
+    - {fecha: 2026-05-01, nombre: Día del Trabajo}
+    - {fecha: 2026-05-21, nombre: Día de las Glorias Navales}
+    - {fecha: 2026-06-21, nombre: Día Nacional de los Pueblos Indígenas, nota: "sigue al solsticio de junio; verificar cada año"}
+    - {fecha: 2026-06-29, nombre: San Pedro y San Pablo, nota: "feriado trasladable Ley 19.973; en 2026 cae lunes"}
+    - {fecha: 2026-07-16, nombre: Virgen del Carmen}
+    - {fecha: 2026-08-15, nombre: Asunción de la Virgen}
+    - {fecha: 2026-09-18, nombre: Independencia Nacional}
+    - {fecha: 2026-09-19, nombre: Glorias del Ejército}
+    - {fecha: 2026-10-12, nombre: Encuentro de Dos Mundos, nota: "feriado trasladable Ley 19.973; en 2026 cae lunes"}
+    - {fecha: 2026-10-31, nombre: Día de las Iglesias Evangélicas, nota: "trasladable Ley 20.299; en 2026 cae sábado"}
+    - {fecha: 2026-11-01, nombre: Día de Todos los Santos}
+    - {fecha: 2026-12-08, nombre: Inmaculada Concepción}
+    - {fecha: 2026-12-25, nombre: Navidad}

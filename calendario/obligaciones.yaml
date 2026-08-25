@@ -1,0 +1,788 @@
+# ============================================================================
+# FUENTE ÚNICA DE VENCIMIENTOS TRIBUTARIOS — Chile · rubro supermercados/retail
+# ============================================================================
+#
+# Este archivo alimenta TRES consumidores (build_calendario.py):
+#
+#   1. Planner   → calendario/out/planner.csv, que un flujo de Power Automate
+#                  convierte en tareas con responsable, checklist y alertas.
+#   2. Calendario→ calendario/out/calendario-tributario.ics, suscribible desde
+#                  Outlook, Google Calendar o el teléfono.
+#   3. Bot       → kb/08-calendario-vencimientos.md, para que el agente
+#                  responda "¿cuándo vence el F29?" desde este mismo dato.
+#
+# CONVENCIÓN DE ESTADO (la misma de docs/plantilla-faq.csv):
+#   aprobada → visada por el especialista tributario. Va a los tres consumidores.
+#   borrador → redactada desde normativa pública pero SIN visado. Va a Planner y
+#              al .ics marcada con [BORRADOR]; NO llega al bot.
+#
+# TODO lo que sigue nace en `borrador`. Fue redactado a partir de normativa
+# pública y de fuentes secundarias, y necesita depuración del equipo antes de
+# usarse como fuente oficial. Los campos `verificar` señalan exactamente qué
+# revisar en cada obligación.
+#
+# ============================================================================
+
+version: 1
+pais: CL
+rubro: supermercados-retail
+periodo_vigencia: 2026
+actualizado: 2026-08-25
+zona_horaria: America/Santiago
+
+# ---------------------------------------------------------------------------
+# Diccionario del esquema (leer antes de editar)
+# ---------------------------------------------------------------------------
+esquema:
+  vencimiento_tipos:
+    dia_del_mes:  "Día fijo del mes. Campos: dia, mes_offset (1 = mes siguiente al período)."
+    fecha_fija:   "Día y mes fijos del año. Campos: mes, dia."
+    fechas:       "Lista explícita de fechas. Para lo que el SII fija por resolución cada año (declaraciones juradas)."
+    referencia:   "Vence junto con otra obligación. Campo: ref (id de la obligación)."
+    evento:       "No tiene fecha de calendario: el plazo corre desde un hecho. Campos: hecho, plazo, unidad."
+  ajuste:
+    siguiente_habil: "Si cae sábado, domingo, feriado o 31-dic, se corre al primer día hábil siguiente."
+    ninguno:         "La fecha no se mueve."
+  periodicidad: [diaria, semanal, quincenal, mensual, trimestral, anual, evento]
+  campos_clave:
+    aplica_si:    "Condición del negocio que gatilla la obligación. Si es falsa, no se genera la tarea."
+    hitos:        "Sub-tareas internas previas al vencimiento legal. dias_antes se cuenta en días hábiles."
+    bot:          "Si publicar=true y estado=aprobada, la obligación llega a la base de conocimiento del agente."
+    verificar:    "Lo que el especialista debe confirmar antes de mover el estado a `aprobada`."
+
+# ---------------------------------------------------------------------------
+# Roles: se mapean a personas en calendario/asignaciones.yaml (no versionado
+# con nombres reales si el equipo prefiere; ver docs/calendario-cumplimiento.md)
+# ---------------------------------------------------------------------------
+roles:
+  analista_iva:        {nombre_rol: "Analista de IVA", bucket: "IVA y F29"}
+  analista_renta:      {nombre_rol: "Analista de Renta", bucket: "Renta y DDJJ"}
+  analista_dte:        {nombre_rol: "Analista de Documentos Electrónicos", bucket: "DTE y operación diaria"}
+  analista_locales:    {nombre_rol: "Analista de Locales y Patentes", bucket: "Locales y territorial"}
+  jefe_tributario:     {nombre_rol: "Jefe de Impuestos Corporativo", bucket: "Revisión y firma"}
+  contabilidad:        {nombre_rol: "Contabilidad", bucket: "Contabilidad"}
+
+# ---------------------------------------------------------------------------
+# Perfil del contribuyente: apaga/enciende obligaciones completas.
+# Ajustar esto ANTES de depurar obligación por obligación.
+# ---------------------------------------------------------------------------
+perfil:
+  facturador_electronico: true          # habilita el plazo del día 20 en el F29
+  declara_y_paga_por_internet: true
+  contabilidad_completa: true
+  regimen_renta: "14 A semi integrado"   # verificar: 14 A / 14 D N°3 / 14 D N°8
+  emite_boleta_electronica: true
+  tiene_ventas_exentas: true            # medicamentos, servicios financieros, arriendos
+  retenedor_cambio_sujeto: true         # compra a productores: carne, harina, legumbres, berries
+  vende_bebidas_alcoholicas: true       # ILA
+  vende_bebidas_analcoholicas: true     # ILA
+  tiene_estacion_de_servicio: false     # impuesto específico a combustibles
+  tiene_tarjeta_de_credito_propia: false # impuesto de timbres y estampillas
+  paga_al_exterior: true                # royalties, licencias, marcas, servicios → F50
+  tiene_partes_relacionadas: true       # precios de transferencia
+  arrienda_locales: true                # bienes raíces arrendados
+  bienes_raices_propios: true           # impuesto territorial
+  numero_de_locales: 0                  # completar: define la carga de las rutinas por local
+
+# ===========================================================================
+# OBLIGACIONES CON VENCIMIENTO LEGAL
+# ===========================================================================
+obligaciones:
+
+  # ------------------------------------------------------------------ MENSUAL
+  - id: f29-iva
+    nombre: "F29 — Declaración y pago de IVA"
+    organismo: SII
+    formulario: F29
+    periodicidad: mensual
+    criticidad: alta
+    vencimiento:
+      tipo: dia_del_mes
+      dia: 20
+      mes_offset: 1
+      ajuste: siguiente_habil
+      condicion: "Facturador electrónico que declara Y paga por internet (perfil.facturador_electronico)"
+      variantes:
+        - {dia: 12, mes_offset: 1, ajuste: siguiente_habil, condicion: "Regla general para el resto de los contribuyentes"}
+    responsable_rol: analista_iva
+    revisor_rol: jefe_tributario
+    esfuerzo_horas: 8
+    alerta_dias_antes: [7, 3, 1]
+    hitos:
+      - {id: cierre-rcv, nombre: "Cierre del Registro de Compras y Ventas del período", dias_antes: 8, responsable_rol: analista_iva}
+      - {id: cuadratura-boletas, nombre: "Cuadratura de ventas POS vs boletas electrónicas de todos los locales", dias_antes: 7, responsable_rol: analista_dte}
+      - {id: proporcionalidad, nombre: "Determinación de la proporcionalidad del crédito fiscal de uso común", dias_antes: 5, responsable_rol: analista_iva}
+      - {id: borrador-f29, nombre: "Borrador del F29 listo para revisión", dias_antes: 3, responsable_rol: analista_iva}
+      - {id: visado-f29, nombre: "Visado del F29 por jefatura", dias_antes: 1, responsable_rol: jefe_tributario}
+    checklist:
+      - "Débito fiscal: boletas electrónicas de todos los locales cuadradas contra el POS y el RVD"
+      - "Notas de crédito por devoluciones de clientes del período (plazo de 3 meses desde la operación)"
+      - "Ventas exentas del período identificadas (define la proporcionalidad del crédito)"
+      - "Crédito fiscal: facturas de proveedores aceptadas en el RCV dentro de plazo"
+      - "Crédito fiscal de uso común proporcionalizado; crédito no recuperable excluido"
+      - "IVA de activo fijo del período (remodelación de locales, equipos de frío, cajas)"
+      - "Retenciones por cambio de sujeto a proveedores (carne, harina, legumbres, berries)"
+      - "Impuestos adicionales de bebidas (ILA) del período"
+      - "Retención de impuesto único a los trabajadores (art. 74 N°1)"
+      - "Retención de honorarios de boletas recibidas (art. 74 N°2)"
+      - "PPM del período según tasa vigente"
+      - "Mermas del período con respaldo documental suficiente"
+      - "Remanente de crédito fiscal del período anterior arrastrado y reajustado"
+    fundamento: "Art. 64 DL 825; Ley 20.727; Res. Ex. SII sobre plazo ampliado al día 20."
+    sancion: "Multa e intereses por declaración fuera de plazo (arts. 53 y 97 N°2 Código Tributario)."
+    notas_retail: >
+      En supermercado el riesgo no está en el llenado sino en la consolidación:
+      decenas de locales, miles de boletas diarias y proveedores que facturan
+      tarde. El vencimiento real del equipo es el cierre del RCV, no el día 20.
+    bot: {publicar: true, alias: ["¿cuándo vence el F29?", "fecha límite del IVA", "hasta cuándo declaro el IVA"]}
+    estado: borrador
+    verificar: "Confirmar que la compañía califica para el plazo del día 20 en todos sus RUT."
+    tags: [iva, mensual, sii, critico]
+
+  - id: f29-ila
+    nombre: "Impuesto adicional a las bebidas (ILA) — dentro del F29"
+    organismo: SII
+    formulario: F29
+    periodicidad: mensual
+    criticidad: alta
+    vencimiento: {tipo: referencia, ref: f29-iva}
+    aplica_si: "perfil.vende_bebidas_alcoholicas or perfil.vende_bebidas_analcoholicas"
+    responsable_rol: analista_iva
+    revisor_rol: jefe_tributario
+    esfuerzo_horas: 2
+    alerta_dias_antes: [5]
+    checklist:
+      - "Clasificación del maestro de productos por tasa de ILA vigente"
+      - "Bebidas azucaradas sobre el umbral de azúcar separadas de las bajo el umbral"
+      - "Productos nuevos del período clasificados antes de la venta"
+      - "Devoluciones de proveedor rebajadas de la base"
+    fundamento: "Arts. 42 y siguientes DL 825."
+    notas_retail: >
+      El error típico es de maestro de productos, no de declaración: un SKU mal
+      clasificado se arrastra meses. Revisar altas de productos del período.
+    bot: {publicar: true, alias: ["tasas de ILA", "impuesto a las bebidas"]}
+    estado: borrador
+    verificar: "Tasas vigentes por categoría y umbral de azúcar del año en curso."
+    tags: [iva, ila, mensual, retail]
+
+  - id: f29-cambio-sujeto
+    nombre: "Retenciones de IVA por cambio de sujeto — dentro del F29"
+    organismo: SII
+    formulario: F29
+    periodicidad: mensual
+    criticidad: alta
+    vencimiento: {tipo: referencia, ref: f29-iva}
+    aplica_si: "perfil.retenedor_cambio_sujeto"
+    responsable_rol: analista_iva
+    esfuerzo_horas: 3
+    alerta_dias_antes: [5]
+    checklist:
+      - "Proveedores sujetos a retención identificados en el maestro (carne, harina, arroz, legumbres, berries, ganado)"
+      - "Facturas de compra emitidas por la empresa cuando el proveedor no puede emitir"
+      - "Retención total vs parcial aplicada según la resolución de cada producto"
+      - "Conciliación entre lo retenido en el ERP y lo declarado"
+    fundamento: "Art. 3 DL 825 y resoluciones de cambio de sujeto por producto."
+    notas_retail: >
+      Es la obligación que más se salta en retail de alimentos: la retención
+      depende del PRODUCTO comprado, no del proveedor, y un alta de proveedor
+      mal parametrizada genera diferencias que el SII cruza automáticamente.
+    bot: {publicar: false}
+    estado: borrador
+    verificar: "Resoluciones de cambio de sujeto vigentes para los productos que compra la compañía."
+    tags: [iva, cambio-sujeto, mensual, retail, critico]
+
+  - id: f29-retenciones-honorarios
+    nombre: "Retención de honorarios (art. 74 N°2) — dentro del F29"
+    organismo: SII
+    formulario: F29
+    periodicidad: mensual
+    criticidad: media
+    vencimiento: {tipo: referencia, ref: f29-iva}
+    responsable_rol: analista_iva
+    esfuerzo_horas: 1
+    checklist:
+      - "Boletas de honorarios recibidas en el período"
+      - "Tasa de retención del año aplicada (gradualidad Ley 21.133)"
+      - "Cuadratura con lo que se informará en la DJ 1879"
+    fundamento: "Art. 74 N°2 LIR; Ley 21.133 (gradualidad de la tasa)."
+    bot: {publicar: false}
+    estado: borrador
+    verificar: "Tasa de retención vigente para el año comercial en curso."
+    tags: [renta, retenciones, mensual]
+
+  - id: f50-adicional
+    nombre: "F50 — Impuesto Adicional por pagos al exterior"
+    organismo: SII
+    formulario: F50
+    periodicidad: mensual
+    criticidad: alta
+    vencimiento: {tipo: dia_del_mes, dia: 12, mes_offset: 1, ajuste: siguiente_habil}
+    aplica_si: "perfil.paga_al_exterior"
+    responsable_rol: analista_renta
+    revisor_rol: jefe_tributario
+    esfuerzo_horas: 3
+    alerta_dias_antes: [5, 2]
+    checklist:
+      - "Remesas del período identificadas por concepto (royalties, marcas, licencias de software, servicios, asesorías)"
+      - "Tasa aplicada por concepto y país"
+      - "Convenio para evitar doble tributación invocado, si corresponde, con certificado de residencia vigente"
+      - "Software estándar vs software a medida distinguidos"
+      - "Cuadratura con las cuentas de pagos al exterior de contabilidad"
+    fundamento: "Arts. 59 y 74 N°4 LIR; convenios vigentes."
+    notas_retail: >
+      En retail las remesas típicas son licencias de marca de private label,
+      software de punto de venta y servicios de casa matriz. El certificado de
+      residencia vencido es la causa más común de rechazo del convenio.
+    bot: {publicar: true, alias: ["¿cuándo vence el F50?", "impuesto adicional plazo"]}
+    estado: borrador
+    verificar: "Plazo del F50 para declarantes por internet (¿aplica también el día 20?)."
+    tags: [adicional, mensual, sii]
+
+  - id: f24-timbres
+    nombre: "F24 — Impuesto de Timbres y Estampillas"
+    organismo: SII
+    formulario: F24
+    periodicidad: mensual
+    criticidad: media
+    vencimiento: {tipo: dia_del_mes, dia: 12, mes_offset: 1, ajuste: siguiente_habil}
+    aplica_si: "perfil.tiene_tarjeta_de_credito_propia"
+    responsable_rol: analista_renta
+    esfuerzo_horas: 2
+    checklist:
+      - "Operaciones de crédito de dinero documentadas en el período"
+      - "Tasa vigente y tope aplicados"
+    fundamento: "DL 3.475."
+    bot: {publicar: false}
+    estado: borrador
+    verificar: "Si la compañía tiene tarjeta propia o financiamiento al cliente; si no, desactivar en el perfil."
+    tags: [timbres, mensual]
+
+  - id: f29-combustibles
+    nombre: "Impuesto específico a los combustibles — recuperación"
+    organismo: SII
+    formulario: F29
+    periodicidad: mensual
+    criticidad: baja
+    vencimiento: {tipo: referencia, ref: f29-iva}
+    aplica_si: "perfil.tiene_estacion_de_servicio"
+    responsable_rol: analista_iva
+    esfuerzo_horas: 1
+    fundamento: "Ley 18.502."
+    bot: {publicar: false}
+    estado: borrador
+    verificar: "Si la compañía opera estaciones de servicio o flota propia con derecho a recuperación."
+    tags: [combustibles, mensual, retail]
+
+  - id: cotizaciones-previsionales
+    nombre: "Pago de cotizaciones previsionales"
+    organismo: Previred
+    alcance: fuera_sii
+    periodicidad: mensual
+    criticidad: alta
+    vencimiento: {tipo: dia_del_mes, dia: 13, mes_offset: 1, ajuste: siguiente_habil}
+    responsable_rol: contabilidad
+    esfuerzo_horas: 1
+    notas_retail: "Se incluye porque comparte insumo con la retención del art. 74 N°1 y con la DJ 1887."
+    bot: {publicar: false}
+    estado: borrador
+    verificar: "Plazo exacto para pago electrónico y su relación con el día 10 del pago presencial."
+    tags: [laboral, mensual, fuera-sii]
+
+  # ------------------------------------------------------------------- ANUAL
+  - id: f22-renta
+    nombre: "F22 — Declaración anual de Impuesto a la Renta"
+    organismo: SII
+    formulario: F22
+    periodicidad: anual
+    criticidad: alta
+    vencimiento: {tipo: fecha_fija, mes: 4, dia: 30, ajuste: siguiente_habil}
+    responsable_rol: analista_renta
+    revisor_rol: jefe_tributario
+    esfuerzo_horas: 60
+    alerta_dias_antes: [30, 15, 5, 1]
+    hitos:
+      - {id: balance-cerrado, nombre: "Balance del ejercicio cerrado y auditado", dias_antes: 60, responsable_rol: contabilidad}
+      - {id: rli-borrador, nombre: "RLI preliminar determinada", dias_antes: 40, responsable_rol: analista_renta}
+      - {id: gastos-rechazados, nombre: "Revisión de gastos rechazados y su tributación", dias_antes: 30, responsable_rol: analista_renta}
+      - {id: registros-empresariales, nombre: "Registros empresariales (RAI, DDAN, REX, SAC) actualizados", dias_antes: 25, responsable_rol: analista_renta}
+      - {id: rli-final, nombre: "RLI final visada por jefatura", dias_antes: 10, responsable_rol: jefe_tributario}
+    checklist:
+      - "Corrección monetaria del ejercicio aplicada"
+      - "Depreciación tributaria (normal/acelerada) conciliada con la financiera"
+      - "Mermas y castigos de existencias del ejercicio con respaldo"
+      - "Provisiones no aceptadas agregadas a la RLI"
+      - "Gastos rechazados clasificados y con su tributación determinada"
+      - "PPM del ejercicio imputados"
+      - "Créditos por impuestos pagados en el exterior, si corresponde"
+      - "Pérdida tributaria de arrastre reajustada"
+    fundamento: "Arts. 65 y 69 LIR."
+    notas_retail: >
+      El grueso del trabajo de retail está en existencias, mermas y activo fijo
+      de locales. Las tres cosas se preparan durante el año, no en abril: por eso
+      las rutinas mensuales de mermas y activo fijo alimentan esta obligación.
+    bot: {publicar: true, alias: ["¿cuándo vence la renta?", "plazo del F22", "operación renta"]}
+    estado: borrador
+    verificar: "Prórrogas escalonadas del año (el SII suele fijar plazos distintos según si hay pago o devolución)."
+    tags: [renta, anual, sii, critico]
+
+  - id: ppm-recalculo
+    nombre: "Recálculo de la tasa de PPM del ejercicio"
+    organismo: SII
+    periodicidad: anual
+    criticidad: media
+    vencimiento: {tipo: fecha_fija, mes: 4, dia: 30, ajuste: siguiente_habil}
+    responsable_rol: analista_renta
+    esfuerzo_horas: 2
+    checklist:
+      - "Tasa recalculada con el resultado del ejercicio anterior"
+      - "Nueva tasa cargada en el F29 de abril en adelante"
+      - "Evaluación de suspensión de PPM si hay pérdida tributaria"
+    fundamento: "Art. 84 LIR."
+    bot: {publicar: false}
+    estado: borrador
+    verificar: "Mes exacto desde el cual rige la nueva tasa."
+    tags: [renta, ppm, anual]
+
+  - id: dj-marzo
+    nombre: "Declaraciones juradas de marzo (Operación Renta)"
+    organismo: SII
+    periodicidad: anual
+    criticidad: alta
+    vencimiento:
+      tipo: fechas
+      fechas:
+        - {fecha: 2026-03-16, detalle: "DJ 1948 — sociedades anónimas abiertas"}
+        - {fecha: 2026-03-24, detalle: "DJ 1948 — sociedades con socios personas jurídicas"}
+        - {fecha: 2026-03-27, detalle: "DJ 1887 (sueldos), DJ 1879 (honorarios), DJ 1948 — sociedades con socios personas naturales"}
+      ajuste: ninguno
+    responsable_rol: analista_renta
+    revisor_rol: jefe_tributario
+    esfuerzo_horas: 24
+    alerta_dias_antes: [21, 10, 3]
+    hitos:
+      - {id: certificados-trabajadores, nombre: "Emisión de certificados a trabajadores y a prestadores de honorarios", dias_antes: 10, responsable_rol: contabilidad}
+      - {id: cuadratura-1887, nombre: "Cuadratura DJ 1887 contra las retenciones declaradas mes a mes en el F29", dias_antes: 7, responsable_rol: analista_renta}
+    checklist:
+      - "DJ 1887 cuadrada con las remuneraciones y retenciones del ejercicio"
+      - "DJ 1879 cuadrada con las boletas de honorarios recibidas"
+      - "DJ 1948 según el tipo societario que corresponda a cada RUT del grupo"
+      - "Certificados emitidos antes del plazo legal"
+    fundamento: "Resolución anual del SII que fija las fechas de las DDJJ del año tributario."
+    notas_retail: >
+      Una cadena con dotación alta y rotación de temporada tiene la 1887 como la
+      DJ más pesada del año: los finiquitos de temporada y los reemplazos son la
+      fuente habitual de diferencias.
+    bot: {publicar: false}
+    estado: borrador
+    verificar: >
+      CRÍTICO — las fechas cambian TODOS los años por resolución del SII y hay
+      grupos escalonados. Reemplazar la lista completa contra la resolución
+      oficial del año tributario antes de usar. Agregar las DJ del grupo que
+      apliquen a la compañía y que aquí no están (1835, 1837, 1897, 1943, entre otras).
+    tags: [renta, ddjj, anual, sii, critico]
+
+  - id: dj-junio
+    nombre: "Declaraciones juradas de junio (Operación Renta)"
+    organismo: SII
+    periodicidad: anual
+    criticidad: alta
+    vencimiento:
+      tipo: fechas
+      fechas:
+        - {fecha: 2026-06-30, detalle: "DJ 1847 (balance de 8 columnas), DJ 1926 (base imponible de primera categoría), DJ 1913, DJ 1907 (precios de transferencia), DJ 1929 (operaciones en el exterior)"}
+      ajuste: ninguno
+    responsable_rol: analista_renta
+    revisor_rol: jefe_tributario
+    esfuerzo_horas: 30
+    alerta_dias_antes: [30, 10, 3]
+    checklist:
+      - "DJ 1847 generada desde el balance tributario del ejercicio"
+      - "DJ 1926 cuadrada contra la RLI declarada en el F22"
+      - "DJ 1907 con el estudio de precios de transferencia del ejercicio disponible"
+      - "DJ 1913 con los antecedentes de caracterización tributaria del grupo"
+    fundamento: "Resolución anual del SII que fija las fechas de las DDJJ del año tributario."
+    notas_retail: >
+      La DJ 1907 aplica a cadenas con importaciones directas, marcas propias o
+      servicios de casa matriz. Verificar si la compañía supera los umbrales.
+    bot: {publicar: false}
+    estado: borrador
+    verificar: >
+      CRÍTICO — confirmar la lista completa de DDJJ del grupo de junio contra la
+      resolución del año tributario y cuáles aplican al perfil de la compañía.
+    tags: [renta, ddjj, anual, sii, critico]
+
+  - id: impuesto-territorial
+    nombre: "Impuesto territorial (contribuciones) — 4 cuotas"
+    organismo: "SII / Tesorería"
+    periodicidad: trimestral
+    criticidad: media
+    vencimiento:
+      tipo: fechas
+      fechas:
+        - {fecha: 2026-04-30, detalle: "1ª cuota"}
+        - {fecha: 2026-06-30, detalle: "2ª cuota"}
+        - {fecha: 2026-09-30, detalle: "3ª cuota"}
+        - {fecha: 2026-11-30, detalle: "4ª cuota"}
+      ajuste: siguiente_habil
+    aplica_si: "perfil.bienes_raices_propios"
+    responsable_rol: analista_locales
+    esfuerzo_horas: 4
+    alerta_dias_antes: [10, 3]
+    checklist:
+      - "Listado de roles de la compañía actualizado (altas y bajas de locales del período)"
+      - "Roles de locales arrendados verificados: quién paga según el contrato"
+      - "Reavalúos notificados en el período revisados"
+      - "Contribuciones pagadas cargadas como crédito o gasto según corresponda"
+    notas_retail: >
+      Es la obligación que más se desordena en una cadena: cada apertura, cierre
+      o cambio de formato mueve el catastro de roles. Mantener el catastro es
+      trabajo mensual aunque el pago sea trimestral.
+    bot: {publicar: false}
+    estado: borrador
+    verificar: "Fechas exactas de las cuatro cuotas del año y catastro de roles de la compañía."
+    tags: [territorial, trimestral, retail]
+
+  - id: patente-municipal
+    nombre: "Patente comercial municipal — 2 cuotas"
+    organismo: Municipalidad
+    alcance: fuera_sii
+    periodicidad: semestral
+    criticidad: alta
+    vencimiento:
+      tipo: fechas
+      fechas:
+        - {fecha: 2026-01-31, detalle: "1ª cuota (declaración de capital propio tributario en el mismo período)"}
+        - {fecha: 2026-07-31, detalle: "2ª cuota"}
+      ajuste: siguiente_habil
+    responsable_rol: analista_locales
+    revisor_rol: jefe_tributario
+    esfuerzo_horas: 16
+    alerta_dias_antes: [30, 10, 3]
+    checklist:
+      - "Capital propio tributario declarado y distribuido entre las comunas según trabajadores por local"
+      - "Una patente por local, con su municipalidad y su fecha propia"
+      - "Patentes de alcoholes de los locales que venden bebidas alcohólicas"
+      - "Altas y bajas de locales del semestre reflejadas"
+    notas_retail: >
+      Es la obligación más subestimada de una cadena: son N municipalidades con
+      N criterios y N plazos. La distribución del capital propio entre comunas se
+      hace en proporción a los trabajadores de cada local, así que depende de un
+      dato de RR.HH. que hay que pedir con anticipación.
+    bot: {publicar: false}
+    estado: borrador
+    verificar: "Fechas por municipalidad (varían) y listado completo de locales con su comuna."
+    tags: [municipal, semestral, retail, fuera-sii]
+
+  - id: inventario-anual
+    nombre: "Toma de inventario anual de existencias"
+    organismo: Interno
+    periodicidad: anual
+    criticidad: alta
+    vencimiento: {tipo: fecha_fija, mes: 12, dia: 31, ajuste: ninguno}
+    responsable_rol: contabilidad
+    revisor_rol: jefe_tributario
+    esfuerzo_horas: 40
+    alerta_dias_antes: [45, 15]
+    checklist:
+      - "Calendario de toma de inventario por local comunicado"
+      - "Actas de inventario firmadas y archivadas por local"
+      - "Diferencias de inventario clasificadas: merma normal, pérdida, faltante"
+      - "Valorización tributaria de existencias (costo directo) conciliada con la financiera"
+    fundamento: "Art. 30 LIR (costo directo); art. 17 Código Tributario (obligación de llevar contabilidad y respaldos)."
+    notas_retail: >
+      El respaldo del inventario es lo que sostiene la merma en una fiscalización.
+      Sin acta por local, la diferencia se transforma en gasto rechazado.
+    bot: {publicar: false}
+    estado: borrador
+    verificar: "Si la compañía cierra al 31-12 y cómo se coordina con el cierre financiero."
+    tags: [existencias, anual, retail]
+
+  # ------------------------------------------------------------------ EVENTO
+  - id: aviso-destruccion-mermas
+    nombre: "Aviso al SII de destrucción de mercadería (mermas)"
+    organismo: SII
+    periodicidad: evento
+    criticidad: alta
+    vencimiento: {tipo: evento, hecho: "Fecha programada de destrucción de la mercadería", plazo: 5, unidad: dias_habiles, sentido: antes}
+    responsable_rol: analista_iva
+    esfuerzo_horas: 2
+    checklist:
+      - "Aviso presentado con la anticipación exigida"
+      - "Detalle de productos, cantidades y valorización"
+      - "Acta de destrucción firmada y archivada"
+      - "Tratamiento del IVA crédito fiscal asociado definido"
+    fundamento: "Art. 31 N°3 LIR y resoluciones del SII sobre castigo de existencias."
+    notas_retail: >
+      Es la obligación de evento más frecuente en supermercados: productos
+      vencidos, cadena de frío cortada, envases dañados. Sin aviso previo, el
+      castigo se rechaza y el crédito fiscal se pierde.
+    bot: {publicar: false}
+    estado: borrador
+    verificar: "CRÍTICO — plazo y forma del aviso según la resolución vigente del SII."
+    tags: [mermas, evento, retail, critico]
+
+  - id: f3239-modificaciones
+    nombre: "F3239 — Aviso de apertura, cierre o modificación de sucursal"
+    organismo: SII
+    formulario: F3239
+    periodicidad: evento
+    criticidad: media
+    vencimiento: {tipo: evento, hecho: "Apertura, cierre o modificación del local", plazo: 15, unidad: dias_habiles, sentido: despues}
+    responsable_rol: analista_locales
+    esfuerzo_horas: 2
+    checklist:
+      - "Dirección y actividad económica del local informadas"
+      - "Timbraje y CAF del nuevo local solicitados"
+      - "Patente municipal del local iniciada"
+      - "Rol de avalúo del local incorporado al catastro"
+    fundamento: "Art. 68 Código Tributario."
+    bot: {publicar: false}
+    estado: borrador
+    verificar: "Plazo exacto para el aviso de apertura y de cierre de sucursal."
+    tags: [locales, evento, retail]
+
+  - id: aviso-perdida-documentos
+    nombre: "Aviso de pérdida de documentos tributarios"
+    organismo: SII
+    periodicidad: evento
+    criticidad: media
+    vencimiento: {tipo: evento, hecho: "Detección de la pérdida", plazo: 2, unidad: dias_habiles, sentido: despues}
+    responsable_rol: analista_dte
+    esfuerzo_horas: 1
+    fundamento: "Art. 97 N°16 Código Tributario."
+    bot: {publicar: false}
+    estado: borrador
+    verificar: "Plazo y formalidades vigentes, incluida la publicación en el Diario Oficial si corresponde."
+    tags: [dte, evento]
+
+  - id: contingencia-facturacion
+    nombre: "Regularización de emisión en contingencia"
+    organismo: SII
+    periodicidad: evento
+    criticidad: alta
+    vencimiento: {tipo: evento, hecho: "Corte del sistema de facturación electrónica en un local", plazo: 1, unidad: dias_habiles, sentido: despues}
+    responsable_rol: analista_dte
+    esfuerzo_horas: 2
+    checklist:
+      - "Documentos emitidos en contingencia identificados por local y folio"
+      - "Envío al SII regularizado una vez restablecido el sistema"
+      - "Aviso al SII si el corte excede el plazo tolerado"
+    notas_retail: >
+      Con decenas de locales esto ocurre varias veces al año. Sin un responsable
+      asignado, los folios de contingencia quedan sin regularizar y aparecen como
+      diferencia en el RCV del mes siguiente.
+    bot: {publicar: false}
+    estado: borrador
+    verificar: "Plazos y procedimiento de contingencia vigentes."
+    tags: [dte, evento, retail]
+
+# ===========================================================================
+# RUTINAS OPERATIVAS (diarias / semanales / de cierre)
+# ---------------------------------------------------------------------------
+# No tienen vencimiento legal propio: son el trabajo que hace que la obligación
+# legal llegue a tiempo y sin diferencias. Son las que justifican un calendario
+# en vez de una lista de vencimientos, y las que en Planner se cargan UNA vez
+# como tareas periódicas (se regeneran solas al completarse).
+# ===========================================================================
+rutinas:
+
+  # ------------------------------------------------------------------ DIARIAS
+  - id: rut-cuadratura-ventas
+    nombre: "Cuadratura diaria de ventas: POS vs boletas electrónicas"
+    periodicidad: diaria
+    dias: [lu, ma, mi, ju, vi]
+    hora: "09:00"
+    duracion_min: 45
+    responsable_rol: analista_dte
+    criticidad: alta
+    checklist:
+      - "Total de ventas del día anterior por local, según POS"
+      - "Boletas electrónicas efectivamente emitidas y aceptadas por el SII"
+      - "Diferencias por local investigadas el mismo día"
+    notas_retail: >
+      Alimenta el hito `cuadratura-boletas` del F29. Una diferencia detectada el
+      día siguiente se resuelve; detectada el día 18 obliga a declarar a ciegas.
+    estado: borrador
+    tags: [dte, diaria, retail]
+
+  - id: rut-monitoreo-dte
+    nombre: "Monitoreo de envíos y rechazos de DTE"
+    periodicidad: diaria
+    dias: [lu, ma, mi, ju, vi]
+    hora: "09:30"
+    duracion_min: 30
+    responsable_rol: analista_dte
+    criticidad: alta
+    checklist:
+      - "Documentos rechazados por el SII, por tipo de error"
+      - "Documentos pendientes de envío con más de 24 horas"
+      - "Locales que emitieron en contingencia el día anterior"
+    estado: borrador
+    tags: [dte, diaria, retail]
+
+  - id: rut-folios-caf
+    nombre: "Control de folios CAF disponibles por local y tipo de documento"
+    periodicidad: diaria
+    dias: [lu, mi, vi]
+    hora: "10:00"
+    duracion_min: 20
+    responsable_rol: analista_dte
+    criticidad: alta
+    checklist:
+      - "Locales bajo el umbral mínimo de folios"
+      - "Solicitud de nuevos CAF antes de llegar al umbral"
+    notas_retail: >
+      Quedarse sin folios en un local en fin de semana largo es una caída de
+      ventas, no un tema tributario. Por eso va en la rutina diaria.
+    estado: borrador
+    tags: [dte, diaria, retail, critico]
+
+  # ----------------------------------------------------------------- SEMANALES
+  - id: rut-acuse-recibo
+    nombre: "Aceptación o reclamo de facturas de proveedores dentro de plazo"
+    periodicidad: semanal
+    dia_semana: lu
+    hora: "10:00"
+    duracion_min: 120
+    responsable_rol: analista_dte
+    criticidad: alta
+    checklist:
+      - "Facturas recibidas con plazo por vencer priorizadas"
+      - "Facturas con diferencia de precio o cantidad reclamadas antes del vencimiento del plazo"
+      - "Facturas aceptadas cargadas al RCV del período correcto"
+    fundamento: "Ley 19.983 y art. 23 DL 825."
+    notas_retail: >
+      El volumen de proveedores de un supermercado hace que este sea el control
+      semanal más caro de saltarse: una factura no reclamada a tiempo se acepta
+      tácitamente, con su precio y su cantidad.
+    estado: borrador
+    verificar: "Plazo vigente para reclamar (días corridos desde la recepción)."
+    tags: [iva, dte, semanal, retail, critico]
+
+  - id: rut-conciliacion-rcv
+    nombre: "Conciliación del Registro de Compras y Ventas contra el ERP"
+    periodicidad: semanal
+    dia_semana: mi
+    hora: "10:00"
+    duracion_min: 120
+    responsable_rol: analista_iva
+    criticidad: alta
+    checklist:
+      - "Documentos en el RCV que no están en el ERP"
+      - "Documentos en el ERP que no están en el RCV"
+      - "Diferencias de monto por documento"
+    estado: borrador
+    tags: [iva, semanal, retail]
+
+  - id: rut-cambio-sujeto
+    nombre: "Control semanal de retenciones por cambio de sujeto"
+    periodicidad: semanal
+    dia_semana: ma
+    hora: "11:00"
+    duracion_min: 60
+    responsable_rol: analista_iva
+    criticidad: alta
+    aplica_si: "perfil.retenedor_cambio_sujeto"
+    checklist:
+      - "Compras de la semana a productores sujetos a retención"
+      - "Facturas de compra emitidas por la empresa cuando corresponde"
+      - "Altas de proveedores de la semana parametrizadas correctamente"
+    estado: borrador
+    tags: [iva, cambio-sujeto, semanal, retail]
+
+  - id: rut-notas-credito
+    nombre: "Revisión de notas de crédito por devoluciones y anulaciones"
+    periodicidad: semanal
+    dia_semana: ju
+    hora: "10:00"
+    duracion_min: 60
+    responsable_rol: analista_iva
+    criticidad: media
+    checklist:
+      - "Devoluciones de clientes de la semana documentadas"
+      - "Notas de crédito emitidas dentro del plazo legal desde la operación"
+      - "Anulaciones de boletas justificadas"
+    estado: borrador
+    verificar: "Plazo legal para emitir la nota de crédito y sus excepciones."
+    tags: [iva, semanal, retail]
+
+  - id: rut-clasificacion-credito
+    nombre: "Clasificación del crédito fiscal: uso común, no recuperable y activo fijo"
+    periodicidad: semanal
+    dia_semana: vi
+    hora: "10:00"
+    duracion_min: 90
+    responsable_rol: analista_iva
+    criticidad: alta
+    aplica_si: "perfil.tiene_ventas_exentas"
+    checklist:
+      - "Compras de la semana clasificadas por destino"
+      - "Compras de uso común identificadas para la proporcionalidad del mes"
+      - "IVA de activo fijo de remodelaciones y equipamiento separado"
+      - "Gastos sin derecho a crédito excluidos (automóviles, gastos rechazados)"
+    estado: borrador
+    tags: [iva, semanal, retail]
+
+  - id: rut-mermas
+    nombre: "Registro y respaldo de mermas de la semana"
+    periodicidad: semanal
+    dia_semana: vi
+    hora: "12:00"
+    duracion_min: 60
+    responsable_rol: analista_iva
+    criticidad: alta
+    checklist:
+      - "Mermas por local y categoría del período"
+      - "Respaldo documental de cada merma (acta, registro de temperatura, vencimiento)"
+      - "Mermas que requieren aviso previo de destrucción al SII identificadas"
+    notas_retail: >
+      Perecibles, cadena de frío y vencimientos hacen que la merma sea permanente
+      en supermercados. El respaldo se construye semana a semana o no existe.
+    estado: borrador
+    tags: [mermas, semanal, retail, critico]
+
+  # ------------------------------------------------------- MENSUALES DE CIERRE
+  - id: rut-facturas-pendientes
+    nombre: "Barrido de facturas de proveedores no recibidas antes del cierre"
+    periodicidad: mensual
+    ventana: {desde_dia: 1, hasta_dia: 5}
+    duracion_min: 120
+    responsable_rol: analista_iva
+    criticidad: alta
+    checklist:
+      - "Recepciones de mercadería sin factura asociada"
+      - "Proveedores contactados por documentos faltantes"
+      - "Provisión de la compra sin factura registrada en contabilidad"
+    estado: borrador
+    tags: [iva, mensual, retail]
+
+  - id: rut-maestro-productos
+    nombre: "Revisión tributaria de altas de productos del mes"
+    periodicidad: mensual
+    ventana: {desde_dia: 1, hasta_dia: 5}
+    duracion_min: 90
+    responsable_rol: analista_iva
+    criticidad: media
+    checklist:
+      - "SKU nuevos del mes con su clasificación de IVA (afecto/exento)"
+      - "SKU nuevos afectos a ILA con su tasa"
+      - "SKU nuevos sujetos a cambio de sujeto"
+    notas_retail: >
+      Control preventivo: es más barato clasificar 200 altas del mes que corregir
+      un año de ventas mal gravadas.
+    estado: borrador
+    tags: [iva, ila, mensual, retail]
+
+  - id: rut-catastro-locales
+    nombre: "Actualización del catastro de locales, roles y patentes"
+    periodicidad: mensual
+    ventana: {desde_dia: 1, hasta_dia: 10}
+    duracion_min: 90
+    responsable_rol: analista_locales
+    criticidad: media
+    checklist:
+      - "Aperturas, cierres y cambios de formato del mes"
+      - "Avisos F3239 presentados por cada cambio"
+      - "Roles de avalúo y patentes actualizados"
+    estado: borrador
+    tags: [locales, mensual, retail]
